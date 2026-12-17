@@ -78,7 +78,8 @@ async function listProducts() {
       const first = photosOf(p, cols[0]);
       const head = `
         <td rowspan="${n}" class="tcell-img">${first.length
-          ? `<img src="${esc(photoUrl(first[0]))}" alt="">` : "👟"}</td>
+          ? `<img src="${esc(photoUrl(first[0]))}" alt="${esc(p.name)}">`
+          : `<span class="noimg">👟</span>`}</td>
         <td rowspan="${n}" class="tcell-name">
           <b>${esc(p.name)}</b>
           <div class="note">${esc(p.style || "")} · ${money(p.price)}
@@ -102,13 +103,19 @@ async function listProducts() {
           : (hasStockData(p) ? `<span class="note">—</span>`
                              : `<span class="note">${(p.sizes || []).join(", ") || "—"}</span>`);
         const ph = c ? photoCount(p, c) : (p.photos || []).length;
+        const shared = (p.photos || []).length;
+        const phCell = ph
+          ? `<b>${ph}</b>`
+          : (!Object.keys(photosByColor(p)).length && shared
+              ? `<span class="note" title="ფოტოები ჯერ ფერებზე არ არის გადანაწილებული — ყველა ერთადაა">${shared} ერთად</span>`
+              : `<span class="note" title="ამ ფერს ფოტო არ აქვს">0</span>`);
         return `<tr class="${ix === 0 ? "prow" : ""}">
           ${ix === 0 ? head : ""}
           <td class="tcell-color">${c
             ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}`
             : `<span class="note">—</span>`}</td>
           <td class="tcell-sizes">${sizesCell}</td>
-          <td>${ph ? ph : `<span class="note" title="ამ ფერს ფოტო არ აქვს">0</span>`}</td>
+          <td>${phCell}</td>
           ${ix === 0 ? tail : ""}
         </tr>`;
       }).join("");
