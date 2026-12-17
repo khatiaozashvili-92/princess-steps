@@ -67,30 +67,52 @@ async function listProducts() {
       <button class="btn" onclick="document.querySelector('[data-tab=new]').click()">➕ პირველი პროდუქტის დამატება</button></div>`;
     return;
   }
-  body.innerHTML = `<div class="table-wrap"><table>
+  body.innerHTML = `<table class="list-table">
     <thead><tr>
-      <th>ფოტო</th><th>დასახელება</th><th>ფასი</th><th>სტილი</th>
-      <th>ზომები</th><th>ფერები</th><th>ფოტო</th><th>მარაგი</th><th></th>
+      <th></th><th>პროდუქტი</th><th>ფერი</th><th>ზომები და მარაგი</th>
+      <th>ფოტო</th><th>სულ</th><th></th>
     </tr></thead>
-    <tbody>${data.map(p => `<tr>
-      <td>${(p.photos || []).length
-            ? `<img src="${esc(photoUrl(p.photos[0]))}" style="width:46px;height:46px;object-fit:cover;border-radius:8px">`
-            : "👟"}</td>
-      <td style="white-space:normal;max-width:220px">${esc(p.name)}</td>
-      <td>${money(p.price)}</td>
-      <td>${esc(p.style || "")}</td>
-      <td>${(p.sizes || []).join(", ")}</td>
-      <td>${(p.colors || []).join(", ")}</td>
-      <td>${(p.photos || []).length}</td>
-      <td>${hasStockData(p)
+    <tbody>${data.map(p => {
+      const cols = (p.colors || []).length ? p.colors : [null];
+      const n = cols.length;
+      const first = photosOf(p, cols[0]);
+      const head = `
+        <td rowspan="${n}" class="tcell-img">${first.length
+          ? `<img src="${esc(photoUrl(first[0]))}" alt="">` : "👟"}</td>
+        <td rowspan="${n}" class="tcell-name">
+          <b>${esc(p.name)}</b>
+          <div class="note">${esc(p.style || "")} · ${money(p.price)}
+            ${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}</div>
+        </td>`;
+      const tail = `
+        <td rowspan="${n}">${hasStockData(p)
             ? (totalStock(p) > 0
                 ? `<b>${totalStock(p)}</b> ცალი`
                 : `<span style="color:#B3261E">ამოიწურა</span>`)
             : `<span style="color:var(--warn)">ჩასაწერია</span>`}</td>
-      <td>
-        <button class="btn ghost sm" data-edit="${esc(p.id)}">რედაქტირება</button>
-        <button class="btn danger sm" data-del="${esc(p.id)}">წაშლა</button>
-      </td></tr>`).join("")}</tbody></table></div>`;
+        <td rowspan="${n}" class="tcell-act">
+          <button class="btn ghost sm" data-edit="${esc(p.id)}">რედაქტირება</button>
+          <button class="btn danger sm" data-del="${esc(p.id)}">წაშლა</button>
+        </td>`;
+
+      return cols.map((c, ix) => {
+        const vs = variantsOf(p).filter(v => v.color === c).sort((a, b) => a.size - b.size);
+        const sizesCell = vs.length
+          ? vs.map(v => `<span class="sz ${v.qty > 0 ? "" : "zero"}">${v.size}<i>${v.qty}</i></span>`).join("")
+          : (hasStockData(p) ? `<span class="note">—</span>`
+                             : `<span class="note">${(p.sizes || []).join(", ") || "—"}</span>`);
+        const ph = c ? photoCount(p, c) : (p.photos || []).length;
+        return `<tr class="${ix === 0 ? "prow" : ""}">
+          ${ix === 0 ? head : ""}
+          <td class="tcell-color">${c
+            ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}`
+            : `<span class="note">—</span>`}</td>
+          <td class="tcell-sizes">${sizesCell}</td>
+          <td>${ph ? ph : `<span class="note" title="ამ ფერს ფოტო არ აქვს">0</span>`}</td>
+          ${ix === 0 ? tail : ""}
+        </tr>`;
+      }).join("");
+    }).join("")}</tbody></table>`;
 
   body.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
     productForm(data.find(p => String(p.id) === b.dataset.edit));
@@ -109,8 +131,21 @@ async function listProducts() {
 function productForm(p) {
   const isNew = !p;
   const body = document.getElementById("tabBody");
-  let photos = [...((p && p.photos) || [])];   // ბაზაში შესანახი გზები
   let colors = [...((p && p.colors) || [])];
+
+  // ფოტოები ფერების მიხედვით: { "ვარდისფერი": ["a.jpg", ...], ... }
+  const photosC = {};
+  const stored = photosByColor(p);
+  Object.keys(stored).forEach(c => {
+    if (Array.isArray(stored[c])) photosC[c] = [...stored[c]];
+  });
+  // ძველი პროდუქტი: ფოტოები ერთად იყო — დროებით პირველ ფერს მივაწეროთ
+  let migratedPhotos = false;
+  if (!Object.keys(photosC).length && (p?.photos || []).length && colors.length) {
+    photosC[colors[0]] = [...p.photos];
+    migratedPhotos = true;
+  }
+  colors.forEach(c => { if (!photosC[c]) photosC[c] = []; });
 
   // მარაგი: { "ვარდისფერი": { 20: 3, 22: 1 }, ... }
   const stock = {};
@@ -151,21 +186,12 @@ function productForm(p) {
           title="${esc(c.name)}" style="background:${c.hex};--mark:${markOn(c.hex)}"></button>`).join("")}</div></div>
 
     <div class="filter-group">
-      <h4>მარაგი — ზომა და რაოდენობა თითო ფერში *</h4>
+      <h4>თითო ფერი ცალკე — ფოტოები, ზომები და რაოდენობა *</h4>
       ${needsFill ? `<div class="msg warn">ამ პროდუქტს რაოდენობები ჯერ არ აქვს ჩაწერილი.
         თითო ფერში მონიშნე ზომები და ჩაწერე, რამდენი ცალია.</div>` : ""}
+      ${migratedPhotos ? `<div class="msg warn">ამ პროდუქტის ფოტოები ჯერ ერთად იყო —
+        დროებით პირველ ფერს მივაწერე. გადაანაწილე ფერების მიხედვით და შეინახე.</div>` : ""}
       <div id="stockBox"></div>
-    </div>
-
-    <div class="filter-group">
-      <h4>ფოტოები — <span id="photoCount">${photos.length}</span>/${MAX_PHOTOS} (რეკომენდებულია 4–5)</h4>
-      <div class="drop" id="drop">
-        📷 ჩააგდე ფოტოები აქ ან <button type="button" class="linkbtn" id="pick">აირჩიე ფაილები</button><br>
-        <span class="note">პირველი ფოტო მთავარია — ის ჩანს კატალოგში. ისრებით გადაალაგე.</span>
-        <input type="file" id="file" accept="image/*" multiple hidden>
-      </div>
-      <div class="photo-list" id="photoList"></div>
-      <div id="upMsg"></div>
     </div>
 
     <div id="saveMsg"></div>
@@ -202,13 +228,34 @@ function productForm(p) {
     box.innerHTML = colors.map(c => {
       const rows = Object.keys(stock[c] || {}).map(Number).sort((a, b) => a - b);
       const sum = rows.reduce((s, z) => s + (Number(stock[c][z]) || 0), 0);
+      const ph = photosC[c] || [];
       return `<div class="stock-color">
         <div class="stock-head">
           <span class="dot" style="background:${colorHex(c)}"></span>
           <b>${esc(c)}</b>
-          <span class="sum">სულ ${sum} ცალი</span>
+          <span class="sum">${ph.length} ფოტო · სულ ${sum} ცალი</span>
         </div>
-        <div class="note">დააჭირე ზომას დასამატებლად:</div>
+
+        <div class="note" style="margin-bottom:6px">ფოტოები ამ ფერზე (${ph.length}/${MAX_PHOTOS}) —
+          პირველი ჩანს კატალოგში:</div>
+        <div class="drop" data-drop="${esc(c)}">
+          📷 ჩააგდე ფოტოები აქ ან
+          <button type="button" class="linkbtn" data-pick="${esc(c)}">აირჩიე ფაილები</button>
+          <input type="file" accept="image/*" multiple hidden data-file="${esc(c)}">
+        </div>
+        ${ph.length ? `<div class="photo-list">${ph.map((path, i) => `
+          <div class="photo-item">
+            <img src="${esc(photoUrl(path))}" alt="">
+            <button type="button" class="rm" data-rmph="${esc(c)}|${i}" title="წაშლა">✕</button>
+            ${i === 0 ? `<span class="main-tag">მთავარი</span>` : ""}
+            <div style="display:flex;gap:4px;justify-content:center;margin-top:4px">
+              <button type="button" class="btn ghost sm" data-mvph="${esc(c)}|${i}|-1" ${i === 0 ? "disabled" : ""}>←</button>
+              <button type="button" class="btn ghost sm" data-mvph="${esc(c)}|${i}|1" ${i === ph.length - 1 ? "disabled" : ""}>→</button>
+            </div>
+          </div>`).join("")}</div>` : ""}
+        <div data-upmsg="${esc(c)}"></div>
+
+        <div class="note" style="margin-top:12px">დააჭირე ზომას დასამატებლად:</div>
         <div class="chips" style="margin-top:6px">
           ${SIZES.map(s => `<button type="button" class="chip ${rows.includes(s) ? "on" : ""}"
              data-add="${esc(c)}|${s}">${s}</button>`).join("")}
@@ -222,6 +269,42 @@ function productForm(p) {
           </div>`).join("")}</div>` : `<div class="note" style="margin-top:8px">ზომა ჯერ არ არის არჩეული</div>`}
       </div>`;
     }).join("");
+
+    // --- ფოტოების ღილაკები თითო ფერზე ---
+    box.querySelectorAll("[data-pick]").forEach(b => b.onclick = () =>
+      box.querySelector(`[data-file="${CSS.escape(b.dataset.pick)}"]`).click());
+
+    box.querySelectorAll("[data-file]").forEach(inp => inp.onchange = () => {
+      const c = inp.dataset.file;
+      handleFiles(c, inp.files);
+      inp.value = "";
+    });
+
+    box.querySelectorAll("[data-drop]").forEach(drop => {
+      ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
+        e.preventDefault(); drop.classList.add("hot");
+      }));
+      ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
+        e.preventDefault(); drop.classList.remove("hot");
+      }));
+      drop.addEventListener("drop", e => handleFiles(drop.dataset.drop, e.dataTransfer.files));
+    });
+
+    box.querySelectorAll("[data-rmph]").forEach(b => b.onclick = async () => {
+      const [c, ix] = b.dataset.rmph.split("|");
+      if (!confirm("წავშალო ეს ფოტო?")) return;
+      const path = photosC[c].splice(Number(ix), 1)[0];
+      paintStock();
+      await sb.storage.from(PHOTO_BUCKET).remove([path]);
+    });
+
+    box.querySelectorAll("[data-mvph]").forEach(b => b.onclick = () => {
+      const [c, ix, d] = b.dataset.mvph.split("|");
+      const arr = photosC[c], from = Number(ix), to = from + Number(d);
+      if (to < 0 || to >= arr.length) return;
+      [arr[from], arr[to]] = [arr[to], arr[from]];
+      paintStock();
+    });
 
     box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
       const [c, s] = b.dataset.add.split("|");
@@ -244,75 +327,37 @@ function productForm(p) {
   }
   paintStock();
 
-  // --- ფოტოები ---
-  function paintPhotos() {
-    body.querySelector("#photoCount").textContent = photos.length;
-    body.querySelector("#photoList").innerHTML = photos.map((ph, i) => `
-      <div class="photo-item">
-        <img src="${esc(photoUrl(ph))}" alt="">
-        <button type="button" class="rm" data-rm="${i}" title="წაშლა">✕</button>
-        ${i === 0 ? `<span class="main-tag">მთავარი</span>` : ""}
-        <div style="display:flex;gap:4px;justify-content:center;margin-top:4px">
-          <button type="button" class="btn ghost sm" data-mv="${i}|-1" ${i === 0 ? "disabled" : ""}>←</button>
-          <button type="button" class="btn ghost sm" data-mv="${i}|1" ${i === photos.length - 1 ? "disabled" : ""}>→</button>
-        </div>
-      </div>`).join("");
-
-    body.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
-      const ix = Number(b.dataset.rm);
-      if (!confirm("წავშალო ეს ფოტო?")) return;
-      const path = photos[ix];
-      photos.splice(ix, 1);
-      paintPhotos();
-      await sb.storage.from(PHOTO_BUCKET).remove([path]);
-    });
-    body.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
-      const [ix, d] = b.dataset.mv.split("|").map(Number);
-      const to = ix + d;
-      if (to < 0 || to >= photos.length) return;
-      [photos[ix], photos[to]] = [photos[to], photos[ix]];
-      paintPhotos();
-    });
-  }
-  paintPhotos();
-
-  const fileInput = body.querySelector("#file");
-  body.querySelector("#pick").onclick = () => fileInput.click();
-  fileInput.onchange = () => { handleFiles(fileInput.files); fileInput.value = ""; };
-
-  const drop = body.querySelector("#drop");
-  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
-    e.preventDefault(); drop.classList.add("hot");
-  }));
-  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
-    e.preventDefault(); drop.classList.remove("hot");
-  }));
-  drop.addEventListener("drop", e => handleFiles(e.dataTransfer.files));
-
-  async function handleFiles(fileList) {
+  // --- ფოტოების ატვირთვა კონკრეტულ ფერზე ---
+  async function handleFiles(color, fileList) {
     const files = [...fileList].filter(f => f.type.startsWith("image/"));
-    const msg = body.querySelector("#upMsg");
     if (!files.length) return;
-    if (photos.length + files.length > MAX_PHOTOS) {
-      msg.innerHTML = `<div class="msg err">მაქსიმუმ ${MAX_PHOTOS} ფოტოა შესაძლებელი. ახლა გაქვს ${photos.length}.</div>`;
+    const show = html => {
+      const el = body.querySelector(`[data-upmsg="${CSS.escape(color)}"]`);
+      if (el) el.innerHTML = html;
+    };
+    photosC[color] = photosC[color] || [];
+    if (photosC[color].length + files.length > MAX_PHOTOS) {
+      show(`<div class="msg err">ერთ ფერზე მაქსიმუმ ${MAX_PHOTOS} ფოტოა.
+        „${esc(color)}"-ს უკვე აქვს ${photosC[color].length}.</div>`);
       return;
     }
     for (let i = 0; i < files.length; i++) {
-      msg.innerHTML = `<div class="msg">ვტვირთავ ${i + 1}/${files.length}…</div>`;
+      show(`<div class="msg">ვტვირთავ ${i + 1}/${files.length}…</div>`);
       try {
         const blob = await shrink(files[i]);
         const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
         const { error } = await sb.storage.from(PHOTO_BUCKET)
           .upload(name, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
         if (error) throw error;
-        photos.push(name);
-        paintPhotos();
+        photosC[color].push(name);
+        paintStock();
       } catch (err) {
-        msg.innerHTML = `<div class="msg err">ფოტო ვერ აიტვირთა: ${esc(err.message || err)}</div>`;
+        show(`<div class="msg err">ფოტო ვერ აიტვირთა: ${esc(err.message || err)}</div>`);
         return;
       }
     }
-    msg.innerHTML = `<div class="msg good">ფოტოები აიტვირთა ✓</div>`;
+    paintStock();
+    show(`<div class="msg good">ფოტოები აიტვირთა ✓</div>`);
   }
 
   // --- შენახვა ---
@@ -342,7 +387,11 @@ function productForm(p) {
       msg.innerHTML = `<div class="msg err">ამ ფერებს ზომა არ აქვს: ${esc(emptyColors.join(", "))}.
         ან ჩაწერე ზომები, ან მოხსენი მონიშვნა.</div>`; return;
     }
-    if (!photos.length && !confirm("ფოტო არ არის ატვირთული. მაინც შევინახო?")) return;
+    // ფოტოები: თითო ფერის თავისი + საერთო სია (კატალოგისთვის)
+    const byColor = {};
+    colors.forEach(c => { if ((photosC[c] || []).length) byColor[c] = photosC[c]; });
+    const flatPhotos = colors.flatMap(c => photosC[c] || []);
+    if (!flatPhotos.length && !confirm("ფოტო არ არის ატვირთული. მაინც შევინახო?")) return;
 
     const row = {
       name,
@@ -353,7 +402,8 @@ function productForm(p) {
       sizes: allSizes,
       colors,
       variants,
-      photos,
+      photos: flatPhotos,
+      photos_by_color: byColor,
       in_stock: variants.some(v => v.qty > 0),
     };
 

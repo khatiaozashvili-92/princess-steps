@@ -81,6 +81,25 @@ function sizesInStock(p, color) {
   });
   return out.sort((a, b) => a - b);
 }
+// ===== ფოტოები ფერების მიხედვით =====
+// photos_by_color: {"ვარდისფერი": ["a.jpg","b.jpg"], "ცისფერი": ["c.jpg"]}
+// თუ ფერს ფოტო არ აქვს, ვაჩვენებთ პირველ არსებულს (ან ძველ საერთო სიას).
+function photosByColor(p) {
+  const m = p?.photos_by_color;
+  return (m && typeof m === "object" && !Array.isArray(m)) ? m : {};
+}
+function photosOf(p, color) {
+  const m = photosByColor(p);
+  if (color && Array.isArray(m[color]) && m[color].length) return m[color];
+  const order = (p?.colors || []).concat(Object.keys(m));
+  for (const c of order) if (Array.isArray(m[c]) && m[c].length) return m[c];
+  return Array.isArray(p?.photos) ? p.photos : [];
+}
+function photoCount(p, color) {
+  const m = photosByColor(p);
+  return Array.isArray(m[color]) ? m[color].length : 0;
+}
+
 function productInStock(p) {
   if (!hasStockData(p)) return p.in_stock !== false;
   return totalStock(p) > 0;

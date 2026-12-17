@@ -145,10 +145,10 @@ function render() {
   }
 
   grid.innerHTML = list.map(p => {
-    const photos = p.photos || [];
     const inStock = productInStock(p);
     const sizes = sizesInStock(p);
     const colors = colorsInStock(p);
+    const photos = photosOf(p, colors[0] || null);
     const img = photos.length
       ? `<img src="${esc(photoUrl(photos[0]))}" alt="${esc(p.name)}" loading="lazy">`
       : `<div class="ph">👟</div>`;
@@ -180,10 +180,10 @@ function render() {
 function openProduct(id) {
   const p = PRODUCTS.find(x => String(x.id) === String(id));
   if (!p) return;
-  const photos = p.photos || [];
   const colors = colorsInStock(p);
   const available = productInStock(p);
   let photoIx = 0, size = null, color = colors.length === 1 ? colors[0] : null, qty = 1;
+  const photosNow = () => photosOf(p, color);
 
   const box = modal(`
     <div class="detail">
@@ -225,6 +225,8 @@ function openProduct(id) {
     </div>`);
 
   function paintPhotos() {
+    const photos = photosNow();
+    if (photoIx >= photos.length) photoIx = 0;
     const big = box.querySelector("#bigPhoto");
     big.innerHTML = photos.length
       ? `<img src="${esc(photoUrl(photos[photoIx]))}" alt="${esc(p.name)}">`
@@ -285,6 +287,8 @@ function openProduct(id) {
     b.classList.add("on");
     color = b.dataset.color;
     qty = 1;
+    photoIx = 0;
+    paintPhotos();   // ფოტოები ამ ფერისა
     paintSizes();
   });
   paintSizes();
@@ -315,7 +319,7 @@ function openProduct(id) {
     const key = `${p.id}|${size || ""}|${c}`;
     const found = CART.find(i => i.key === key);
     if (found) found.qty = found.qty + qty;
-    else CART.push({ key, id: p.id, name: p.name, price: p.price, photo: (p.photos || [])[0] || "", size: size || "", color: c, qty });
+    else CART.push({ key, id: p.id, name: p.name, price: p.price, photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty });
     saveCart();
     closeModal();
     openCart();
