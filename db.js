@@ -34,6 +34,7 @@ function colorHex(name) {
 
 // თეთრ/ღია ფერზე შავი ნიშანი დაიხატოს
 function markOn(hex) {
+  if (typeof hex !== "string" || !hex.startsWith("#")) return "#fff";  // მაგ. ცისარტყელა
   const h = hex.replace("#", "");
   if (h.length !== 6) return "#fff";
   const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
