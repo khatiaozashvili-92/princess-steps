@@ -445,6 +445,19 @@ function closeModal() {
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
+// ---------- ადმინის ღილაკი: მხოლოდ მაშინ, როცა შესული ხარ ----------
+async function showAdminLinkIfOwner() {
+  if (!CONFIGURED) return;
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data?.session) {
+      document.getElementById("adminLink").hidden = false;
+      const gear = document.getElementById("quietGear");
+      if (gear) gear.hidden = true;   // ზედა ღილაკი უკვე აქვს, ქვედა აღარ სჭირდება
+    }
+  } catch {}
+}
+
 // ---------- გაშვება ----------
 document.getElementById("cartBtn").onclick = openCart;
 document.getElementById("footerInfo").innerHTML =
@@ -455,3 +468,4 @@ document.getElementById("footerInfo").innerHTML =
 wireFilters();
 paintCartCount();
 load();
+showAdminLinkIfOwner();

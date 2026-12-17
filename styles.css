@@ -290,6 +290,21 @@ footer {
   border-top: 1px solid var(--line); background: var(--card);
   padding: 22px 0; color: var(--ink-soft); font-size: 13.5px;
 }
+.footer-row { display: flex; align-items: center; gap: 12px; }
+.footer-row #footerInfo { flex: 1; }
+/* ჩუმი შესასვლელი პანელში — ჩანს, მაგრამ თვალში არ ხვდება */
+.quiet-gear {
+  color: var(--ink-soft); opacity: .3; text-decoration: none;
+  font-size: 16px; padding: 4px 6px; line-height: 1;
+}
+.quiet-gear:hover { opacity: 1; color: var(--pink); }
+
+/* ადმინის ღილაკი მაღაზიაში — მხოლოდ შესულისთვის */
+.admin-link {
+  background: var(--pink-soft); border-color: var(--pink-line);
+  color: var(--ink); text-decoration: none; font-weight: 600;
+}
+.admin-link:hover { background: var(--pink); color: #fff; border-color: var(--pink); }
 
 /* ---------- ცხრილი (ადმინი) ---------- */
 .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
