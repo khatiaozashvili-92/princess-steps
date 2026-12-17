@@ -1,0 +1,369 @@
+/* ===== Princess Steps Georgia — ერთიანი სტილი ===== */
+
+:root {
+  --pink:        #E4607F;
+  --pink-soft:   #FBE4EA;
+  --pink-line:   #F3C6D2;
+  --gold:        #C9A14A;
+  --ink:         #3A2B31;
+  --ink-soft:    #7C6B72;
+  --bg:          #FFFAFB;
+  --card:        #FFFFFF;
+  --line:        #EFE2E6;
+  --ok:          #2E7D52;
+  --warn:        #B4541F;
+  --radius:      16px;
+  --shadow:      0 2px 10px rgba(58,43,49,.07);
+  --shadow-lg:   0 8px 28px rgba(58,43,49,.13);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Noto Sans Georgian", "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+img { max-width: 100%; display: block; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--pink); }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+/* ---------- ზედა ზოლი ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255,250,251,.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 62px;
+}
+.logo { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
+.logo b {
+  font-size: 19px; letter-spacing: .3px; color: var(--pink); font-weight: 700;
+}
+.logo span { font-size: 12px; color: var(--ink-soft); }
+.spacer { flex: 1; }
+
+.icon-btn {
+  position: relative;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; padding: 8px 12px;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 14px; white-space: nowrap;
+}
+.icon-btn:hover { border-color: var(--pink-line); }
+.badge {
+  position: absolute; top: -7px; left: -7px;
+  background: var(--pink); color: #fff;
+  min-width: 20px; height: 20px; border-radius: 10px;
+  font-size: 11px; font-weight: 700;
+  display: grid; place-items: center; padding: 0 5px;
+}
+
+/* ---------- ჰერო ---------- */
+.hero {
+  background: linear-gradient(135deg, var(--pink-soft), #FFF6F8 60%, #F6F1FB);
+  border-bottom: 1px solid var(--line);
+  padding: 30px 0 26px;
+}
+.hero h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .2px; }
+.hero p { margin: 0; color: var(--ink-soft); }
+
+/* ---------- განლაგება ---------- */
+.layout { display: flex; gap: 22px; align-items: flex-start; padding: 22px 0 60px; }
+.sidebar {
+  width: 250px; flex: none;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow);
+  position: sticky; top: 78px;
+  max-height: calc(100vh - 100px); overflow-y: auto;
+}
+.content { flex: 1; min-width: 0; }
+
+.filter-group { margin-bottom: 18px; }
+.filter-group > h4 {
+  margin: 0 0 9px; font-size: 13px; text-transform: uppercase;
+  letter-spacing: .6px; color: var(--ink-soft); font-weight: 700;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line); background: #fff;
+  border-radius: 999px; padding: 5px 11px; font-size: 13.5px;
+}
+.chip.on { background: var(--pink); border-color: var(--pink); color: #fff; font-weight: 600; }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--line); padding: 0;
+  position: relative;
+}
+.swatch.on { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
+.swatch.on::after {
+  content: "✓"; position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-size: 14px; font-weight: 700;
+  color: var(--mark, #fff); text-shadow: 0 0 3px rgba(0,0,0,.35);
+}
+
+.linkbtn {
+  background: none; border: none; color: var(--pink);
+  font-size: 13px; padding: 0; text-decoration: underline;
+}
+
+/* ---------- ზოლი სორტირებით ---------- */
+.toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.count { color: var(--ink-soft); font-size: 14px; }
+select.sort, input.search {
+  background: #fff; border: 1px solid var(--line);
+  border-radius: 12px; padding: 9px 12px;
+}
+input.search { flex: 1; min-width: 150px; }
+
+/* ---------- პროდუქტების ბადე ---------- */
+.grid {
+  display: grid; gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  transition: transform .15s, box-shadow .15s;
+}
+.card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.card-img {
+  aspect-ratio: 1 / 1; background: var(--pink-soft);
+  position: relative; overflow: hidden; cursor: pointer;
+}
+.card-img img { width: 100%; height: 100%; object-fit: cover; }
+.card-img .ph { width: 100%; height: 100%; display: grid; place-items: center; font-size: 34px; opacity: .45; }
+.pill {
+  position: absolute; top: 9px; right: 9px;
+  background: rgba(255,255,255,.93); border-radius: 999px;
+  padding: 3px 9px; font-size: 11.5px; font-weight: 600;
+}
+.pill.out { background: rgba(28,28,28,.78); color: #fff; }
+.dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
+.dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.65); }
+.dots i.on { background: #fff; width: 14px; border-radius: 3px; }
+
+.card-body { padding: 12px 13px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.card-title { font-weight: 600; font-size: 15px; line-height: 1.35; }
+.card-meta { font-size: 12.5px; color: var(--ink-soft); }
+.mini-colors { display: flex; gap: 4px; }
+.mini-colors i {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 1px solid var(--line); display: block;
+}
+.price { font-size: 17px; font-weight: 700; color: var(--pink); }
+.price s { font-size: 13px; color: var(--ink-soft); font-weight: 400; margin-right: 6px; }
+
+.btn {
+  border: none; border-radius: 12px; padding: 10px 16px;
+  background: var(--pink); color: #fff; font-weight: 600;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn:disabled { background: #D9CDD1; cursor: not-allowed; }
+.btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { border-color: var(--pink-line); }
+.btn.wide { width: 100%; }
+.btn.sm { padding: 7px 12px; font-size: 13.5px; border-radius: 10px; }
+.btn.danger { background: #fff; color: #B3261E; border: 1px solid #F0C9C5; }
+
+/* ---------- მოდალი ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(58,43,49,.45);
+  display: grid; place-items: center; padding: 16px;
+  overflow-y: auto;
+}
+.modal-box {
+  background: var(--card); border-radius: 20px;
+  width: min(900px, 100%); max-height: 92vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg); position: relative;
+}
+.modal-box.narrow { width: min(460px, 100%); }
+.x-btn {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  background: rgba(255,255,255,.92); border: 1px solid var(--line);
+  width: 34px; height: 34px; border-radius: 50%; font-size: 17px; line-height: 1;
+}
+.modal-pad { padding: 20px; }
+.modal-pad h3 { margin: 0 0 14px; font-size: 19px; }
+
+/* პროდუქტის დეტალი */
+.detail { display: flex; gap: 20px; padding: 20px; }
+.detail-gallery { width: 48%; flex: none; }
+.big-photo {
+  aspect-ratio: 1/1; border-radius: 14px; overflow: hidden;
+  background: var(--pink-soft); margin-bottom: 9px;
+}
+.big-photo img { width: 100%; height: 100%; object-fit: cover; }
+.thumbs { display: flex; gap: 7px; flex-wrap: wrap; }
+.thumb {
+  width: 58px; height: 58px; border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--line); padding: 0; background: var(--pink-soft);
+}
+.thumb.on { border-color: var(--pink); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.detail-info { flex: 1; min-width: 0; }
+.detail-info h2 { margin: 0 0 6px; font-size: 22px; }
+
+/* ---------- ფორმები ---------- */
+.field { margin-bottom: 13px; }
+.field > label {
+  display: block; margin-bottom: 5px;
+  font-size: 13px; font-weight: 600; color: var(--ink-soft);
+}
+.field input[type=text], .field input[type=number], .field input[type=password],
+.field input[type=email], .field input[type=tel], .field textarea, .field select {
+  width: 100%; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+}
+.field textarea { min-height: 78px; resize: vertical; }
+.field input:focus, .field textarea:focus, .field select:focus {
+  outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft);
+}
+.two-col { display: flex; gap: 12px; }
+.two-col > * { flex: 1; min-width: 0; }
+
+.note { font-size: 12.5px; color: var(--ink-soft); }
+.msg { border-radius: 12px; padding: 10px 13px; margin: 12px 0; font-size: 14px; }
+.msg.err  { background: #FDECEA; color: #B3261E; }
+.msg.good { background: #E7F4EC; color: var(--ok); }
+.msg.warn { background: #FFF3E3; color: var(--warn); }
+
+/* ---------- კალათა ---------- */
+.cart-row {
+  display: flex; gap: 11px; align-items: center;
+  padding: 11px 0; border-bottom: 1px solid var(--line);
+}
+.cart-row img, .cart-row .ph {
+  width: 62px; height: 62px; border-radius: 10px; object-fit: cover;
+  background: var(--pink-soft); flex: none; display: grid; place-items: center;
+}
+.cart-row .g { flex: 1; min-width: 0; }
+.qty { display: flex; align-items: center; gap: 7px; }
+.qty button {
+  width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--line); background: #fff; font-size: 16px; line-height: 1;
+}
+.total-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 0; font-size: 18px; font-weight: 700;
+}
+
+/* ---------- ცარიელი მდგომარეობა ---------- */
+.empty {
+  text-align: center; padding: 56px 20px; color: var(--ink-soft);
+  background: var(--card); border: 1px dashed var(--pink-line); border-radius: var(--radius);
+}
+.empty .big { font-size: 42px; margin-bottom: 10px; }
+
+.skeleton {
+  background: linear-gradient(90deg, #F6EDF0 25%, #FDF6F8 50%, #F6EDF0 75%);
+  background-size: 200% 100%; animation: sk 1.3s infinite;
+  border-radius: var(--radius); height: 290px;
+}
+@keyframes sk { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+
+/* ---------- ფუტერი ---------- */
+footer {
+  border-top: 1px solid var(--line); background: var(--card);
+  padding: 22px 0; color: var(--ink-soft); font-size: 13.5px;
+}
+
+/* ---------- ცხრილი (ადმინი) ---------- */
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { background: var(--pink-soft); font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; }
+tr:last-child td { border-bottom: none; }
+
+.tabs { display: flex; gap: 8px; margin: 18px 0 16px; flex-wrap: wrap; }
+.tab {
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 8px 16px; font-size: 14px;
+}
+.tab.on { background: var(--pink); border-color: var(--pink); color: #fff; font-weight: 600; }
+
+/* მარაგი ფერების მიხედვით (ადმინი) */
+.stock-color {
+  border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 13px; margin-bottom: 10px; background: #FFFCFD;
+}
+.stock-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.stock-head .dot {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid var(--line); flex: none;
+}
+.stock-head b { flex: 1; font-size: 15px; }
+.stock-head .sum { font-size: 13px; color: var(--ink-soft); }
+.stock-rows { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.stock-row {
+  display: flex; align-items: center; gap: 7px;
+  background: #fff; border: 1px solid var(--pink-line);
+  border-radius: 10px; padding: 5px 7px 5px 10px; font-size: 13.5px;
+}
+.stock-row input {
+  width: 58px; text-align: center; padding: 4px 6px;
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.stock-row .rmrow {
+  border: none; background: none; color: #B3261E; font-size: 15px; line-height: 1; padding: 2px;
+}
+
+/* ფოტოების ატვირთვა */
+.drop {
+  border: 2px dashed var(--pink-line); border-radius: 14px;
+  padding: 22px; text-align: center; background: #FFF8FA; color: var(--ink-soft);
+}
+.drop.hot { background: var(--pink-soft); border-color: var(--pink); }
+.photo-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.photo-item { position: relative; width: 94px; }
+.photo-item img {
+  width: 94px; height: 94px; object-fit: cover;
+  border-radius: 12px; border: 1px solid var(--line);
+}
+.photo-item .rm {
+  position: absolute; top: -6px; left: -6px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; border: 1px solid var(--line); font-size: 14px; line-height: 1;
+}
+.photo-item .main-tag {
+  position: absolute; bottom: 4px; right: 4px;
+  background: var(--pink); color: #fff; font-size: 10px;
+  border-radius: 6px; padding: 1px 5px;
+}
+
+/* ---------- ტელეფონი ---------- */
+@media (max-width: 860px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; position: static; max-height: none; }
+  .detail { flex-direction: column; padding: 16px; }
+  .detail-gallery { width: 100%; }
+  .hero { padding: 22px 0 20px; }
+  .hero h1 { font-size: 21px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .logo span { display: none; }
+  .modal { padding: 0; align-items: stretch; }
+  .modal-box { max-height: 100vh; border-radius: 0; width: 100%; }
+}

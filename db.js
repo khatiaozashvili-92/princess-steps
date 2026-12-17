@@ -1,0 +1,102 @@
+// ===== ბაზასთან კავშირი და საერთო დამხმარე ფუნქციები =====
+
+const CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+const sb = CONFIGURED
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+// ფოტოს სრული მისამართი (ბაზაში მხოლოდ ფაილის სახელი ინახება)
+function photoUrl(path) {
+  if (!path) return "";
+  if (path.startsWith("http")) return path;
+  return `${SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${path}`;
+}
+
+// ტექსტის უსაფრთხო ჩასმა HTML-ში
+function esc(s) {
+  return String(s ?? "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+// ფასის ჩვენება: 89 → "89 ₾", 89.5 → "89.50 ₾"
+function money(n) {
+  const v = Number(n || 0);
+  const s = Number.isInteger(v) ? v.toString() : v.toFixed(2);
+  return `${s} ${SHOP.currency}`;
+}
+
+function colorHex(name) {
+  const c = COLORS.find(c => c.name === name);
+  return c ? c.hex : "#DDD";
+}
+
+// თეთრ/ღია ფერზე შავი ნიშანი დაიხატოს
+function markOn(hex) {
+  const h = hex.replace("#", "");
+  if (h.length !== 6) return "#fff";
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return (r*299 + g*587 + b*114) / 1000 > 160 ? "#1C1C1C" : "#fff";
+}
+
+// ===== მარაგი ფერისა და ზომის მიხედვით =====
+// variants: [{color:"ვარდისფერი", size:20, qty:3}, ...]
+// თუ პროდუქტს variants ჯერ არ აქვს (ძველი ჩანაწერი), ძველებურად მუშაობს:
+// ზომები და ფერები sizes/colors ველებიდან, რაოდენობა შეუზღუდავი.
+
+function variantsOf(p) {
+  return Array.isArray(p?.variants) ? p.variants.filter(v => v && v.color) : [];
+}
+function hasStockData(p) {
+  return variantsOf(p).length > 0;
+}
+function totalStock(p) {
+  return variantsOf(p).reduce((s, v) => s + (Number(v.qty) || 0), 0);
+}
+// რამდენი ცალია კონკრეტულ ფერსა და ზომაში (უსაზღვროდ = Infinity)
+function stockOf(p, color, size) {
+  if (!hasStockData(p)) return Infinity;
+  const v = variantsOf(p).find(v => v.color === color && Number(v.size) === Number(size));
+  return v ? (Number(v.qty) || 0) : 0;
+}
+// ფერები, რომლებზეც მარაგი დარჩა
+function colorsInStock(p) {
+  if (!hasStockData(p)) return p.colors || [];
+  const out = [];
+  variantsOf(p).forEach(v => {
+    if ((Number(v.qty) || 0) > 0 && !out.includes(v.color)) out.push(v.color);
+  });
+  return out;
+}
+// ზომები, რომლებზეც მარაგი დარჩა (თუ ფერი მითითებულია — მხოლოდ იმ ფერში)
+function sizesInStock(p, color) {
+  if (!hasStockData(p)) return p.sizes || [];
+  const out = [];
+  variantsOf(p).forEach(v => {
+    if ((Number(v.qty) || 0) <= 0) return;
+    if (color && v.color !== color) return;
+    const s = Number(v.size);
+    if (!out.includes(s)) out.push(s);
+  });
+  return out.sort((a, b) => a - b);
+}
+function productInStock(p) {
+  if (!hasStockData(p)) return p.in_stock !== false;
+  return totalStock(p) > 0;
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, "0");
+  return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function notConfiguredBanner() {
+  return `<div class="msg warn">
+    <b>ბაზა ჯერ არ არის მიერთებული.</b><br>
+    გახსენი ფაილი <code>config.js</code> და ჩაწერე Supabase-ის <b>Project URL</b> და <b>anon public</b> გასაღები.
+    ინსტრუქცია: ფაილი <code>ინსტრუქცია.txt</code>.
+  </div>`;
+}

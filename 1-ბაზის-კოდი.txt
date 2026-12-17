@@ -1,0 +1,98 @@
+-- ====================================================================
+-- Princess Steps Georgia — ბაზის აწყობა
+-- ეს ტექსტი მთლიანად დააკოპირე და ჩასვი Supabase-ში: SQL Editor → New query → Run
+-- ერთხელ უნდა გაუშვა, თავიდან გაშვება აღარ არის საჭირო.
+-- ====================================================================
+
+-- ---------- 1. პროდუქტების ცხრილი ----------
+create table if not exists products (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  description text,
+  price       numeric(10,2) not null check (price >= 0),
+  old_price   numeric(10,2),
+  style       text,
+  category    text,
+  sizes       int[]  not null default '{}',
+  colors      text[] not null default '{}',
+  photos      text[] not null default '{}',
+  in_stock    boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- 2. შეკვეთების ცხრილი ----------
+create table if not exists orders (
+  id            bigint generated always as identity primary key,
+  customer_name text not null,
+  phone         text not null,
+  address       text,
+  note          text,
+  items         jsonb not null,
+  total         numeric(10,2) not null,
+  status        text not null default 'ახალი',
+  created_at    timestamptz not null default now()
+);
+
+-- ---------- 3. უსაფრთხოება (ვის რა შეუძლია) ----------
+alter table products enable row level security;
+alter table orders   enable row level security;
+
+-- პროდუქტებს ყველა ხედავს (საიტის სტუმრებიც)
+drop policy if exists "ყველა ხედავს პროდუქტებს" on products;
+create policy "ყველა ხედავს პროდუქტებს"
+  on products for select using (true);
+
+-- პროდუქტს ამატებს/ცვლის/შლის მხოლოდ შესული მფლობელი
+drop policy if exists "მფლობელი ამატებს" on products;
+create policy "მფლობელი ამატებს"
+  on products for insert to authenticated with check (true);
+
+drop policy if exists "მფლობელი ცვლის" on products;
+create policy "მფლობელი ცვლის"
+  on products for update to authenticated using (true) with check (true);
+
+drop policy if exists "მფლობელი შლის" on products;
+create policy "მფლობელი შლის"
+  on products for delete to authenticated using (true);
+
+-- შეკვეთას ტოვებს ნებისმიერი მყიდველი
+drop policy if exists "მყიდველი ტოვებს შეკვეთას" on orders;
+create policy "მყიდველი ტოვებს შეკვეთას"
+  on orders for insert with check (true);
+
+-- შეკვეთებს კითხულობს და ცვლის მხოლოდ შესული მფლობელი
+drop policy if exists "მფლობელი ხედავს შეკვეთებს" on orders;
+create policy "მფლობელი ხედავს შეკვეთებს"
+  on orders for select to authenticated using (true);
+
+drop policy if exists "მფლობელი ცვლის შეკვეთას" on orders;
+create policy "მფლობელი ცვლის შეკვეთას"
+  on orders for update to authenticated using (true) with check (true);
+
+-- ---------- 4. ფოტოების საცავი ----------
+insert into storage.buckets (id, name, public)
+values ('product-photos', 'product-photos', true)
+on conflict (id) do update set public = true;
+
+-- ფოტოს ყველა ხედავს
+drop policy if exists "ფოტოებს ყველა ხედავს" on storage.objects;
+create policy "ფოტოებს ყველა ხედავს"
+  on storage.objects for select
+  using (bucket_id = 'product-photos');
+
+-- ფოტოს ტვირთავს/შლის მხოლოდ შესული მფლობელი
+drop policy if exists "მფლობელი ტვირთავს ფოტოს" on storage.objects;
+create policy "მფლობელი ტვირთავს ფოტოს"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'product-photos');
+
+drop policy if exists "მფლობელი შლის ფოტოს" on storage.objects;
+create policy "მფლობელი შლის ფოტოს"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'product-photos');
+
+-- ---------- 5. სისწრაფისთვის ----------
+create index if not exists products_created_idx on products (created_at desc);
+create index if not exists orders_created_idx   on orders   (created_at desc);
+
+-- დასრულდა. შედეგში უნდა ეწეროს "Success".

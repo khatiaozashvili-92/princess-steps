@@ -1,0 +1,56 @@
+// ===== ბაზის მისამართი და გასაღები =====
+// აქ ჩაწერე Supabase-ის მონაცემები (Settings → API):
+//   SUPABASE_URL  — "Project URL"
+//   SUPABASE_KEY  — "anon public" გასაღები
+// სანამ ცარიელია, საიტი გაფრთხილებას აჩვენებს.
+
+const SUPABASE_URL = "https://ugcybhrepnfrklrntbah.supabase.co";
+const SUPABASE_KEY = "sb_publishable_gPuwxBPymjCj4Apk5N9ZNg_rcqFH9Rs";
+
+// ===== მაღაზიის პარამეტრები =====
+const SHOP = {
+  name: "Princess Steps Georgia",
+  tagline: "საბავშვო ფეხსაცმელი",
+  phone: "",            // მაგ: "+995 555 00 00 00"
+  instagram: "",        // მაგ: "princess.steps.ge"
+  currency: "₾",
+};
+
+// ===== სიები (შეგიძლია შეცვალო/დაამატო) =====
+const SIZES = [19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36];
+
+const COLORS = [
+  { name: "თეთრი",        hex: "#FFFFFF" },
+  { name: "შავი",         hex: "#1C1C1C" },
+  { name: "ვარდისფერი",   hex: "#F48FB1" },
+  { name: "წითელი",       hex: "#D32F2F" },
+  { name: "ლურჯი",        hex: "#1976D2" },
+  { name: "ცისფერი",      hex: "#81D4FA" },
+  { name: "მწვანე",       hex: "#43A047" },
+  { name: "ყვითელი",      hex: "#FDD835" },
+  { name: "იასამნისფერი", hex: "#9575CD" },
+  { name: "ბეჟი",         hex: "#E8D5B7" },
+  { name: "ყავისფერი",    hex: "#795548" },
+  { name: "ნაცრისფერი",   hex: "#9E9E9E" },
+  { name: "ოქროსფერი",    hex: "#D4AF37" },
+  { name: "ვერცხლისფერი", hex: "#C0C0C0" },
+];
+
+const STYLES = [
+  "სნიკერსი",
+  "კედები",
+  "სანდალი",
+  "ჩექმა",
+  "ბოტასი",
+  "ბალეტკა",
+  "მოკასინი",
+  "ლოფერი",
+  "რეზინის ჩექმა",
+  "ჩუსტი",
+  "საზაფხულო",
+  "სადღესასწაულო",
+];
+
+const CATEGORIES = ["გოგო", "ბიჭი", "უნისექსი"];
+
+const PHOTO_BUCKET = "product-photos";

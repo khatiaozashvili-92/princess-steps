@@ -1,0 +1,457 @@
+// ===== მაღაზიის გვერდი =====
+
+let PRODUCTS = [];
+let CART = loadCart();
+const F = { sizes: [], colors: [], styles: [], q: "", sort: "new" };
+
+// ---------- კალათა (ბრაუზერში ინახება) ----------
+function loadCart() {
+  try { return JSON.parse(localStorage.getItem("ps_cart") || "[]"); }
+  catch { return []; }
+}
+function saveCart() {
+  try { localStorage.setItem("ps_cart", JSON.stringify(CART)); } catch {}
+  paintCartCount();
+}
+function cartTotal() {
+  return CART.reduce((s, i) => s + Number(i.price) * i.qty, 0);
+}
+function paintCartCount() {
+  const n = CART.reduce((s, i) => s + i.qty, 0);
+  const el = document.getElementById("cartCount");
+  el.textContent = n;
+  el.hidden = n === 0;
+}
+// რამდენი ცალი აქვს უკვე კალათაში ამ ფერისა და ზომის
+function inCart(productId, size, color) {
+  const it = CART.find(i => String(i.id) === String(productId) && String(i.size) === String(size) && i.color === color);
+  return it ? it.qty : 0;
+}
+
+// ---------- ფილტრები: მხოლოდ ის, რაც მართლა არის მაღაზიაში ----------
+function buildFilters() {
+  const sizes = [], colors = [], styles = [];
+  PRODUCTS.forEach(p => {
+    sizesInStock(p).forEach(s => { if (!sizes.includes(s)) sizes.push(s); });
+    colorsInStock(p).forEach(c => { if (!colors.includes(c)) colors.push(c); });
+    if (p.style && !styles.includes(p.style)) styles.push(p.style);
+  });
+  sizes.sort((a, b) => a - b);
+  // ფერები და სტილები config.js-ის რიგით დავალაგოთ, რომ ყოველთვის ერთნაირად ჩანდეს
+  const byList = (list, arr) => arr.slice().sort((a, b) => {
+    const ia = list.indexOf(a), ib = list.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  const colorNames = byList(COLORS.map(c => c.name), colors);
+  const styleNames = byList(STYLES, styles);
+
+  const group = (id, html) => {
+    const el = document.getElementById(id);
+    el.innerHTML = html;
+    el.closest(".filter-group").hidden = !html;
+  };
+
+  group("fSizes", sizes.map(s =>
+    `<button class="chip ${F.sizes.includes(String(s)) ? "on" : ""}" data-k="sizes" data-v="${s}">${s}</button>`).join(""));
+
+  group("fColors", colorNames.map(name =>
+    `<button class="swatch ${F.colors.includes(name) ? "on" : ""}" data-k="colors" data-v="${esc(name)}" title="${esc(name)}"
+       style="background:${colorHex(name)};--mark:${markOn(colorHex(name))}"></button>`).join(""));
+
+  group("fStyles", styleNames.map(s =>
+    `<button class="chip ${F.styles.includes(s) ? "on" : ""}" data-k="styles" data-v="${esc(s)}">${esc(s)}</button>`).join(""));
+}
+
+function wireFilters() {
+  document.querySelector(".sidebar").addEventListener("click", e => {
+    const b = e.target.closest("[data-k]");
+    if (!b) return;
+    const arr = F[b.dataset.k];
+    const i = arr.indexOf(b.dataset.v);
+    if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.v);
+    b.classList.toggle("on");
+    render();
+  });
+
+  document.getElementById("clearFilters").onclick = () => {
+    F.sizes = []; F.colors = []; F.styles = [];
+    document.querySelectorAll(".sidebar .on").forEach(e => e.classList.remove("on"));
+    render();
+  };
+
+  document.getElementById("search").oninput = e => { F.q = e.target.value.trim().toLowerCase(); render(); };
+  document.getElementById("sort").onchange  = e => { F.sort = e.target.value; render(); };
+}
+
+// ---------- ჩატვირთვა ----------
+async function load() {
+  const grid = document.getElementById("grid");
+  if (!CONFIGURED) {
+    document.getElementById("banner").innerHTML = notConfiguredBanner();
+    grid.innerHTML = "";
+    return;
+  }
+  grid.innerHTML = Array(8).fill('<div class="skeleton"></div>').join("");
+
+  const { data, error } = await sb.from("products").select("*").order("created_at", { ascending: false });
+  if (error) {
+    grid.innerHTML = "";
+    document.getElementById("banner").innerHTML =
+      `<div class="msg err">პროდუქტები ვერ ჩაიტვირთა: ${esc(error.message)}</div>`;
+    return;
+  }
+  PRODUCTS = data || [];
+  buildFilters();
+  render();
+}
+
+// ---------- გაფილტვრა + დალაგება ----------
+function visible() {
+  const wantSizes = F.sizes.map(Number);
+  let out = PRODUCTS.filter(p => {
+    if (F.styles.length && !F.styles.includes(p.style)) return false;
+    if (F.q && !String(p.name || "").toLowerCase().includes(F.q)) return false;
+
+    // ფერი და ზომა ერთად — უნდა არსებობდეს ზუსტად ასეთი კომბინაცია
+    if (F.colors.length && wantSizes.length) {
+      if (hasStockData(p)) {
+        return variantsOf(p).some(v =>
+          (Number(v.qty) || 0) > 0 && F.colors.includes(v.color) && wantSizes.includes(Number(v.size)));
+      }
+      return F.colors.some(c => (p.colors || []).includes(c))
+          && wantSizes.some(s => (p.sizes || []).includes(s));
+    }
+    if (F.colors.length && !F.colors.some(c => colorsInStock(p).includes(c))) return false;
+    if (wantSizes.length && !wantSizes.some(s => sizesInStock(p).includes(s))) return false;
+    return true;
+  });
+  if (F.sort === "asc")  out.sort((a, b) => Number(a.price) - Number(b.price));
+  if (F.sort === "desc") out.sort((a, b) => Number(b.price) - Number(a.price));
+  return out;
+}
+
+function render() {
+  const list = visible();
+  const grid = document.getElementById("grid");
+  document.getElementById("count").textContent =
+    PRODUCTS.length ? `${list.length} პროდუქტი` : "";
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+      <div class="big">👟</div>
+      ${PRODUCTS.length ? "ამ ფილტრით პროდუქტი ვერ მოიძებნა." : "მაღაზია ჯერ ცარიელია — პროდუქტები მალე დაემატება."}
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(p => {
+    const photos = p.photos || [];
+    const inStock = productInStock(p);
+    const sizes = sizesInStock(p);
+    const colors = colorsInStock(p);
+    const img = photos.length
+      ? `<img src="${esc(photoUrl(photos[0]))}" alt="${esc(p.name)}" loading="lazy">`
+      : `<div class="ph">👟</div>`;
+    const dots = photos.length > 1
+      ? `<div class="dots">${photos.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : "";
+    const tag = !inStock
+      ? `<span class="pill out">არ არის მარაგში</span>`
+      : (p.old_price ? `<span class="pill">ფასდაკლება</span>` : "");
+    const dotsColors = colors.length
+      ? `<div class="mini-colors">${colors.slice(0, 6).map(c =>
+          `<i title="${esc(c)}" style="background:${colorHex(c)}"></i>`).join("")}</div>` : "";
+    return `<article class="card">
+      <div class="card-img" data-open="${esc(p.id)}">${img}${tag}${dots}</div>
+      <div class="card-body">
+        <div class="card-title">${esc(p.name)}</div>
+        <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizes[0] + "–" + sizes[sizes.length-1] : ""}</div>
+        ${dotsColors}
+        <div class="price">${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}</div>
+        <button class="btn sm wide" data-open="${esc(p.id)}" style="margin-top:auto">ნახვა</button>
+      </div>
+    </article>`;
+  }).join("");
+
+  grid.querySelectorAll("[data-open]").forEach(el =>
+    el.onclick = () => openProduct(el.dataset.open));
+}
+
+// ---------- პროდუქტის გვერდი ----------
+function openProduct(id) {
+  const p = PRODUCTS.find(x => String(x.id) === String(id));
+  if (!p) return;
+  const photos = p.photos || [];
+  const colors = colorsInStock(p);
+  const available = productInStock(p);
+  let photoIx = 0, size = null, color = colors.length === 1 ? colors[0] : null, qty = 1;
+
+  const box = modal(`
+    <div class="detail">
+      <div class="detail-gallery">
+        <div class="big-photo" id="bigPhoto"></div>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <div class="detail-info">
+        <h2>${esc(p.name)}</h2>
+        <div class="card-meta" style="margin-bottom:10px">${esc(p.style || "")}</div>
+        <div class="price" style="font-size:24px;margin-bottom:14px">
+          ${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}
+        </div>
+        ${p.description ? `<p style="white-space:pre-wrap">${esc(p.description)}</p>` : ""}
+
+        ${colors.length ? `<div class="filter-group"><h4>აირჩიე ფერი</h4>
+          <div class="swatches" id="pColors">
+            ${colors.map(c => `<button class="swatch ${c === color ? "on" : ""}" data-color="${esc(c)}" title="${esc(c)}"
+                style="background:${colorHex(c)};--mark:${markOn(colorHex(c))}"></button>`).join("")}
+          </div>
+          <div class="note" id="colorName" style="margin-top:6px"></div></div>` : ""}
+
+        <div class="filter-group"><h4>აირჩიე ზომა</h4>
+          <div class="chips" id="pSizes"></div>
+          <div class="note" id="sizeNote" style="margin-top:6px"></div>
+        </div>
+
+        <div class="filter-group"><h4>რაოდენობა</h4>
+          <div class="qty">
+            <button id="qMinus">−</button><b id="qVal">1</b><button id="qPlus">+</button>
+          </div>
+        </div>
+
+        <div id="addMsg"></div>
+        <button class="btn wide" id="addBtn" ${available ? "" : "disabled"}>
+          ${available ? "🛍️ კალათაში დამატება" : "არ არის მარაგში"}
+        </button>
+      </div>
+    </div>`);
+
+  function paintPhotos() {
+    const big = box.querySelector("#bigPhoto");
+    big.innerHTML = photos.length
+      ? `<img src="${esc(photoUrl(photos[photoIx]))}" alt="${esc(p.name)}">`
+      : `<div class="ph" style="height:100%;display:grid;place-items:center;font-size:54px;opacity:.4">👟</div>`;
+    box.querySelector("#thumbs").innerHTML = photos.map((ph, i) =>
+      `<button class="thumb ${i === photoIx ? "on" : ""}" data-ix="${i}">
+         <img src="${esc(photoUrl(ph))}" alt="" loading="lazy"></button>`).join("");
+    box.querySelectorAll("[data-ix]").forEach(b =>
+      b.onclick = () => { photoIx = Number(b.dataset.ix); paintPhotos(); });
+  }
+  paintPhotos();
+
+  // --- ზომები: ფერის მიხედვით ---
+  function paintSizes() {
+    const sizes = sizesInStock(p, color);
+    const el = box.querySelector("#pSizes");
+    if (!sizes.length) {
+      el.innerHTML = `<span class="note">${color ? "ამ ფერში ზომები აღარ არის" : "ზომები არ არის მითითებული"}</span>`;
+      size = null;
+    } else {
+      if (size && !sizes.includes(Number(size))) size = null;
+      el.innerHTML = sizes.map(s =>
+        `<button class="chip ${String(s) === String(size) ? "on" : ""}" data-size="${s}">${s}</button>`).join("");
+      el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
+        size = b.dataset.size;
+        qty = 1;
+        paintSizes();
+      });
+    }
+    paintNote();
+  }
+
+  function maxQty() {
+    if (!size) return 20;
+    const left = stockOf(p, color || (colors[0] || ""), size) - inCart(p.id, size, color || (colors[0] || ""));
+    return Math.max(0, Math.min(20, left === Infinity ? 20 : left));
+  }
+
+  function paintNote() {
+    const note = box.querySelector("#sizeNote");
+    const cn = box.querySelector("#colorName");
+    if (cn) cn.textContent = color ? "არჩეული: " + color : "";
+    if (!note) return;
+    if (size && hasStockData(p)) {
+      const left = maxQty();
+      note.textContent = left > 0
+        ? (left <= 3 ? `დარჩა სულ ${left} ცალი` : `მარაგშია`)
+        : "ეს ზომა ამოიწურა";
+      note.style.color = left > 0 && left <= 3 ? "var(--warn)" : "";
+    } else note.textContent = "";
+    const m = maxQty();
+    if (qty > m && m > 0) qty = m;
+    box.querySelector("#qVal").textContent = qty;
+  }
+
+  box.querySelectorAll("[data-color]").forEach(b => b.onclick = () => {
+    box.querySelectorAll("[data-color]").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    color = b.dataset.color;
+    qty = 1;
+    paintSizes();
+  });
+  paintSizes();
+
+  box.querySelector("#qMinus").onclick = () => { qty = Math.max(1, qty - 1); paintNote(); };
+  box.querySelector("#qPlus").onclick  = () => {
+    const m = maxQty();
+    if (qty >= m) {
+      box.querySelector("#addMsg").innerHTML =
+        `<div class="msg warn">ამ ზომაში მეტი აღარ არის</div>`;
+      return;
+    }
+    qty = qty + 1; paintNote();
+  };
+
+  box.querySelector("#addBtn").onclick = () => {
+    const msg = box.querySelector("#addMsg");
+    if (colors.length > 1 && !color) {
+      msg.innerHTML = `<div class="msg err">ჯერ აირჩიე ფერი</div>`; return;
+    }
+    const c = color || colors[0] || "";
+    if (sizesInStock(p, c).length && !size) {
+      msg.innerHTML = `<div class="msg err">ჯერ აირჩიე ზომა</div>`; return;
+    }
+    if (maxQty() < 1) {
+      msg.innerHTML = `<div class="msg err">ეს ზომა ამოიწურა</div>`; return;
+    }
+    const key = `${p.id}|${size || ""}|${c}`;
+    const found = CART.find(i => i.key === key);
+    if (found) found.qty = found.qty + qty;
+    else CART.push({ key, id: p.id, name: p.name, price: p.price, photo: (p.photos || [])[0] || "", size: size || "", color: c, qty });
+    saveCart();
+    closeModal();
+    openCart();
+  };
+}
+
+// ---------- კალათა ----------
+function openCart() {
+  const box = modal(`<div class="modal-pad">
+    <h3>🛍️ კალათა</h3>
+    <div id="cartList"></div>
+    <div id="cartFoot"></div>
+  </div>`, true);
+
+  function paint() {
+    const list = box.querySelector("#cartList");
+    if (!CART.length) {
+      list.innerHTML = `<div class="empty"><div class="big">🛍️</div>კალათა ცარიელია</div>`;
+      box.querySelector("#cartFoot").innerHTML = "";
+      return;
+    }
+    list.innerHTML = CART.map(i => `
+      <div class="cart-row">
+        ${i.photo ? `<img src="${esc(photoUrl(i.photo))}" alt="">` : `<div class="ph">👟</div>`}
+        <div class="g">
+          <div style="font-weight:600">${esc(i.name)}</div>
+          <div class="card-meta">${i.size ? "ზომა " + esc(i.size) : ""}${i.color ? " · " + esc(i.color) : ""}</div>
+          <div class="price" style="font-size:15px">${money(i.price)}</div>
+        </div>
+        <div class="qty">
+          <button data-m="${esc(i.key)}">−</button><b>${i.qty}</b><button data-p="${esc(i.key)}">+</button>
+        </div>
+        <button class="btn danger sm" data-x="${esc(i.key)}">წაშლა</button>
+      </div>`).join("");
+
+    box.querySelector("#cartFoot").innerHTML = `
+      <div class="total-row"><span>ჯამი</span><span>${money(cartTotal())}</span></div>
+      <button class="btn wide" id="toOrder">შეკვეთის გაფორმება →</button>`;
+
+    list.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+      const it = CART.find(i => i.key === b.dataset.m);
+      it.qty--; if (it.qty < 1) CART = CART.filter(i => i.key !== b.dataset.m);
+      saveCart(); paint();
+    });
+    list.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+      const it = CART.find(i => i.key === b.dataset.p);
+      const p = PRODUCTS.find(x => String(x.id) === String(it.id));
+      const left = p ? stockOf(p, it.color, it.size) : Infinity;
+      if (it.qty >= Math.min(20, left)) return;
+      it.qty = it.qty + 1; saveCart(); paint();
+    });
+    list.querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
+      CART = CART.filter(i => i.key !== b.dataset.x); saveCart(); paint();
+    });
+    const t = box.querySelector("#toOrder");
+    if (t) t.onclick = () => { closeModal(); openCheckout(); };
+  }
+  paint();
+}
+
+// ---------- შეკვეთის გაფორმება ----------
+function openCheckout() {
+  const box = modal(`<div class="modal-pad">
+    <h3>შეკვეთის გაფორმება</h3>
+    <div class="note" style="margin-bottom:14px">შეკვეთის მიღების შემდეგ დაგიკავშირდებით დასადასტურებლად.</div>
+    <div class="field"><label>სახელი და გვარი *</label><input type="text" id="oName" autocomplete="name"></div>
+    <div class="field"><label>ტელეფონი *</label><input type="tel" id="oPhone" placeholder="5xx xx xx xx" autocomplete="tel"></div>
+    <div class="field"><label>მისამართი (ქალაქი, ქუჩა) *</label><input type="text" id="oAddr" autocomplete="street-address"></div>
+    <div class="field"><label>კომენტარი</label><textarea id="oNote" placeholder="მაგ: დამირეკეთ 18:00-ის შემდეგ"></textarea></div>
+    <div class="total-row"><span>გადასახდელი</span><span>${money(cartTotal())}</span></div>
+    <div id="oMsg"></div>
+    <button class="btn wide" id="oSend">შეკვეთის გაგზავნა</button>
+  </div>`, true);
+
+  box.querySelector("#oSend").onclick = async () => {
+    const name  = box.querySelector("#oName").value.trim();
+    const phone = box.querySelector("#oPhone").value.trim();
+    const addr  = box.querySelector("#oAddr").value.trim();
+    const note  = box.querySelector("#oNote").value.trim();
+    const msg   = box.querySelector("#oMsg");
+
+    if (!name || !phone || !addr) {
+      msg.innerHTML = `<div class="msg err">შეავსე სახელი, ტელეფონი და მისამართი</div>`; return;
+    }
+    if (!CART.length) { msg.innerHTML = `<div class="msg err">კალათა ცარიელია</div>`; return; }
+
+    const btn = box.querySelector("#oSend");
+    btn.disabled = true; btn.textContent = "იგზავნება…";
+
+    const { error } = await sb.from("orders").insert({
+      customer_name: name, phone, address: addr, note,
+      items: CART.map(i => ({ id: i.id, name: i.name, size: i.size, color: i.color, qty: i.qty, price: Number(i.price) })),
+      total: cartTotal(),
+    });
+
+    if (error) {
+      msg.innerHTML = `<div class="msg err">შეკვეთა ვერ გაიგზავნა: ${esc(error.message)}</div>`;
+      btn.disabled = false; btn.textContent = "შეკვეთის გაგზავნა";
+      return;
+    }
+
+    CART = []; saveCart();
+    box.querySelector(".modal-pad").innerHTML = `
+      <div class="empty" style="border-style:solid">
+        <div class="big">✅</div>
+        <h3 style="margin:0 0 6px">შეკვეთა მიღებულია!</h3>
+        <p>მადლობა, ${esc(name)}. მალე დაგიკავშირდებით ნომერზე ${esc(phone)}.</p>
+        <button class="btn" onclick="closeModal()">დახურვა</button>
+      </div>`;
+  };
+}
+
+// ---------- მოდალის მექანიკა ----------
+function modal(html, narrow) {
+  const root = document.getElementById("modals");
+  root.innerHTML = `<div class="modal" id="modalBg">
+    <div class="modal-box ${narrow ? "narrow" : ""}">
+      <button class="x-btn" onclick="closeModal()">✕</button>${html}
+    </div></div>`;
+  document.body.style.overflow = "hidden";
+  root.querySelector("#modalBg").onclick = e => { if (e.target.id === "modalBg") closeModal(); };
+  return root.querySelector(".modal-box");
+}
+function closeModal() {
+  document.getElementById("modals").innerHTML = "";
+  document.body.style.overflow = "";
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+// ---------- გაშვება ----------
+document.getElementById("cartBtn").onclick = openCart;
+document.getElementById("footerInfo").innerHTML =
+  `<b>${esc(SHOP.name)}</b> · ${esc(SHOP.tagline)}`
+  + (SHOP.phone ? ` · 📞 ${esc(SHOP.phone)}` : "")
+  + (SHOP.instagram ? ` · <a href="https://instagram.com/${encodeURIComponent(SHOP.instagram)}" target="_blank" rel="noopener">Instagram</a>` : "");
+
+wireFilters();
+paintCartCount();
+load();
