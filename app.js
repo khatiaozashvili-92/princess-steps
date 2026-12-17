@@ -148,7 +148,9 @@ function render() {
     const inStock = productInStock(p);
     const sizes = sizesInStock(p);
     const colors = colorsInStock(p);
-    const photos = photosOf(p, colors[0] || null);
+    // თუ ფილტრში ფერია არჩეული — სწორედ იმ ფერის ფოტო ვაჩვენოთ
+    const picked = F.colors.find(c => colors.includes(c)) || colors[0] || null;
+    const photos = photosOf(p, picked);
     const img = photos.length
       ? `<img src="${esc(photoUrl(photos[0]))}" alt="${esc(p.name)}" loading="lazy">`
       : `<div class="ph">👟</div>`;
@@ -157,32 +159,57 @@ function render() {
     const tag = !inStock
       ? `<span class="pill out">არ არის მარაგში</span>`
       : (p.old_price ? `<span class="pill">ფასდაკლება</span>` : "");
+    // ფერზე დაჭერით ფოტოც იცვლება, პროდუქტიც იმ ფერზე იხსნება
     const dotsColors = colors.length
-      ? `<div class="mini-colors">${colors.slice(0, 6).map(c =>
-          `<i title="${esc(c)}" style="background:${colorHex(c)}"></i>`).join("")}</div>` : "";
+      ? `<div class="mini-colors">${colors.map(c =>
+          `<i class="${c === picked ? "on" : ""}" title="${esc(c)}"
+              data-cardcolor="${esc(p.id)}|${esc(c)}"
+              style="background:${colorHex(c)}"></i>`).join("")}</div>` : "";
     return `<article class="card">
-      <div class="card-img" data-open="${esc(p.id)}">${img}${tag}${dots}</div>
+      <div class="card-img" data-open="${esc(p.id)}" data-color="${esc(picked || "")}">${img}${tag}${dots}</div>
       <div class="card-body">
         <div class="card-title">${esc(p.name)}</div>
         <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizes[0] + "–" + sizes[sizes.length-1] : ""}</div>
         ${dotsColors}
         <div class="price">${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}</div>
-        <button class="btn sm wide" data-open="${esc(p.id)}" style="margin-top:auto">ნახვა</button>
+        <button class="btn sm wide" data-open="${esc(p.id)}" data-color="${esc(picked || "")}"
+          style="margin-top:auto">ნახვა</button>
       </div>
     </article>`;
   }).join("");
 
   grid.querySelectorAll("[data-open]").forEach(el =>
-    el.onclick = () => openProduct(el.dataset.open));
+    el.onclick = () => openProduct(el.dataset.open, el.dataset.color || null));
+
+  // ბარათზე ფერის წერტილზე დაჭერა — ფოტო მაშინვე გადაირთოს
+  grid.querySelectorAll("[data-cardcolor]").forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    const [id, c] = el.dataset.cardcolor.split("|");
+    const p = PRODUCTS.find(x => String(x.id) === String(id));
+    const card = el.closest(".card");
+    const ph = photosOf(p, c);
+    const imgBox = card.querySelector(".card-img");
+    imgBox.dataset.color = c;
+    const btn = card.querySelector(".btn[data-open]");
+    if (btn) btn.dataset.color = c;
+    if (ph.length) {
+      imgBox.querySelector("img")?.setAttribute("src", photoUrl(ph[0]));
+    }
+    card.querySelectorAll("[data-cardcolor]").forEach(x => x.classList.remove("on"));
+    el.classList.add("on");
+  });
 }
 
 // ---------- პროდუქტის გვერდი ----------
-function openProduct(id) {
+function openProduct(id, preferColor) {
   const p = PRODUCTS.find(x => String(x.id) === String(id));
   if (!p) return;
   const colors = colorsInStock(p);
   const available = productInStock(p);
-  let photoIx = 0, size = null, color = colors.length === 1 ? colors[0] : null, qty = 1;
+  // ფერი, რომელზეც კატალოგში იდგა (ან ფილტრში არჩეული) — მაშინვე არჩეული იყოს
+  const start = (preferColor && colors.includes(preferColor)) ? preferColor
+              : (F.colors.find(c => colors.includes(c)) || (colors.length === 1 ? colors[0] : null));
+  let photoIx = 0, size = null, color = start, qty = 1;
   const photosNow = () => photosOf(p, color);
 
   const box = modal(`

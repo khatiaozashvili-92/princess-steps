@@ -168,11 +168,13 @@ input.search { flex: 1; min-width: 150px; }
 .card-body { padding: 12px 13px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
 .card-title { font-weight: 600; font-size: 15px; line-height: 1.35; }
 .card-meta { font-size: 12.5px; color: var(--ink-soft); }
-.mini-colors { display: flex; gap: 4px; }
+.mini-colors { display: flex; gap: 6px; flex-wrap: wrap; }
 .mini-colors i {
-  width: 13px; height: 13px; border-radius: 50%;
-  border: 1px solid var(--line); display: block;
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 1px solid var(--line); display: block; cursor: pointer;
 }
+.mini-colors i:hover { transform: scale(1.15); }
+.mini-colors i.on { box-shadow: 0 0 0 2px var(--pink); border-color: #fff; }
 .price { font-size: 17px; font-weight: 700; color: var(--pink); }
 .price s { font-size: 13px; color: var(--ink-soft); font-weight: 400; margin-right: 6px; }
 
