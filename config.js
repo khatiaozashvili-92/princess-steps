@@ -34,6 +34,7 @@ const COLORS = [
   { name: "ნაცრისფერი",   hex: "#9E9E9E" },
   { name: "ოქროსფერი",    hex: "#D4AF37" },
   { name: "ვერცხლისფერი", hex: "#C0C0C0" },
+  { name: "მარგალიტისფერი", hex: "linear-gradient(135deg,#FFFDFB 0%,#F7EEE6 32%,#EADCCE 52%,#FBF5EF 72%,#F1E4D8 100%)" },
   { name: "ცისარტყელა",   hex: "linear-gradient(135deg,#E53935 0%,#FB8C00 19%,#FDD835 38%,#43A047 57%,#1E88E5 76%,#8E24AA 100%)" },
 ];
 
