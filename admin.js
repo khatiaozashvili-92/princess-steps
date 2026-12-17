@@ -375,8 +375,8 @@ function productForm(p) {
       el.innerHTML = `<div class="note">ჯერ ზემოთ ჩაწერე ზომები — მერე აქ გამოჩნდება.</div>`;
       return;
     }
-    el.innerHTML = `<div class="stock-rows">${all.map(s => `
-      <div class="stock-row">
+    el.innerHTML = `<div class="cm-rows">${all.map(s => `
+      <div class="cm-row">
         <span>ზომა <b>${s}</b></span>
         <input type="number" min="5" max="40" step="0.1" placeholder="—"
           value="${cm[String(s)] ?? ""}" data-cm="${s}">

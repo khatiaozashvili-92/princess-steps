@@ -378,13 +378,13 @@ tr:last-child td { border-bottom: none; }
 }
 .stock-head b { flex: 1; font-size: 15px; }
 .stock-head .sum { font-size: 13px; color: var(--ink-soft); }
-.stock-rows { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.stock-row {
+.stock-rows, .cm-rows { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.stock-row, .cm-row {
   display: flex; align-items: center; gap: 7px;
   background: #fff; border: 1px solid var(--pink-line);
   border-radius: 10px; padding: 5px 7px 5px 10px; font-size: 13.5px;
 }
-.stock-row input {
+.stock-row input, .cm-row input {
   width: 58px; text-align: center; padding: 4px 6px;
   border: 1px solid var(--line); border-radius: 8px;
 }
