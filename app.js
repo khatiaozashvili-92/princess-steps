@@ -231,11 +231,16 @@ function openProduct(id, preferColor) {
             ${colors.map(c => `<button class="swatch ${c === color ? "on" : ""}" data-color="${esc(c)}" title="${esc(c)}"
                 style="background:${colorHex(c)};--mark:${markOn(colorHex(c))}"></button>`).join("")}
           </div>
-          <div class="note" id="colorName" style="margin-top:6px"></div></div>` : ""}
+          <div class="note" id="colorName" style="margin-top:6px"></div>
+          <div class="note" id="codeName"></div></div>` : ""}
 
         <div class="filter-group"><h4>აირჩიე ზომა</h4>
           <div class="chips" id="pSizes"></div>
           <div class="note" id="sizeNote" style="margin-top:6px"></div>
+          <div id="fitNote"></div>
+          ${hasSizeChart(p)
+            ? `<button class="linkbtn chart" id="chartBtn">📏 ზომების ცხრილი და როგორ გავზომოთ</button>`
+            : `<button class="linkbtn chart" id="chartBtn">📏 როგორ გავზომოთ ტერფი</button>`}
         </div>
 
         <div class="filter-group"><h4>რაოდენობა</h4>
@@ -296,6 +301,19 @@ function openProduct(id, preferColor) {
     const note = box.querySelector("#sizeNote");
     const cn = box.querySelector("#colorName");
     if (cn) cn.textContent = color ? "არჩეული: " + color : "";
+    const code = box.querySelector("#codeName");
+    if (code) {
+      const v = color ? codeOf(p, color) : "";
+      code.textContent = v ? "კოდი: " + v : "";
+    }
+    // შიდა სიგრძე არჩეულ ზომაზე
+    const fit = box.querySelector("#fitNote");
+    if (fit) {
+      const len = size ? sizeCm(p, size) : null;
+      fit.innerHTML = len
+        ? `<div class="fit-note">შიდა სიგრძე <b>${len} სმ</b> · უხდება ტერფს ${footRange(len)}</div>`
+        : "";
+    }
     if (!note) return;
     if (size && hasStockData(p)) {
       const left = maxQty();
@@ -319,6 +337,9 @@ function openProduct(id, preferColor) {
     paintSizes();
   });
   paintSizes();
+
+  // ცხრილიდან იმავე ფერზე ვბრუნდებით
+  box.querySelector("#chartBtn").onclick = () => openSizeChart(p, () => openProduct(p.id, color));
 
   box.querySelector("#qMinus").onclick = () => { qty = Math.max(1, qty - 1); paintNote(); };
   box.querySelector("#qPlus").onclick  = () => {
@@ -346,10 +367,52 @@ function openProduct(id, preferColor) {
     const key = `${p.id}|${size || ""}|${c}`;
     const found = CART.find(i => i.key === key);
     if (found) found.qty = found.qty + qty;
-    else CART.push({ key, id: p.id, name: p.name, price: p.price, photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty });
+    else CART.push({ key, id: p.id, name: p.name, price: p.price, photo: photosOf(p, c)[0] || "",
+                     size: size || "", color: c, qty, code: codeOf(p, c) });
     saveCart();
     closeModal();
     openCart();
+  };
+}
+
+// ---------- ზომების ცხრილი და გაზომვის ინსტრუქცია ----------
+function openSizeChart(p, back) {
+  const sizes = [...new Set(variantsOf(p).map(v => Number(v.size)).concat(p.sizes || []))]
+    .filter(Number.isFinite).sort((a, b) => a - b);
+  const rows = sizes.map(s => ({ s, cm: sizeCm(p, s) })).filter(r => r.cm);
+
+  const box = modal(`<div class="modal-pad">
+    <h3>📏 ზომები და გაზომვა</h3>
+    ${rows.length ? `
+      <div class="note" style="margin-bottom:10px">
+        „შიდა სიგრძე" — ფეხსაცმლის შიგნიდან, ქუსლიდან თითებამდე.
+        ტერფზე 0.5–1 სმ მარაგი უნდა დარჩეს, რომ ფეხი თავისუფლად იყოს.
+      </div>
+      <table class="size-table">
+        <thead><tr><th>ზომა</th><th>შიდა სიგრძე</th><th>უხდება ტერფს</th></tr></thead>
+        <tbody>${rows.map(r =>
+          `<tr><td><b>${r.s}</b></td><td>${r.cm} სმ</td><td>${footRange(r.cm)}</td></tr>`).join("")}</tbody>
+      </table>`
+      : `<div class="msg warn">ამ მოდელზე სიგრძეები ჯერ არ არის მითითებული —
+           ზომის დასაზუსტებლად დაგვიკავშირდით.</div>`}
+
+    <div class="howto">
+      <h4>როგორ გავზომოთ ბავშვის ტერფი</h4>
+      <ol>
+        <li>ბავშვი ფეხშიშველი (ან თხელწინდებიანი) დააყენე ქაღალდზე, ქუსლით კედელთან.</li>
+        <li>მონიშნე ყველაზე გრძელი თითის წვერი — ყოველთვის დიდი თითი არ არის.</li>
+        <li>გაზომე სახაზავით ქუსლიდან ნიშნულამდე.</li>
+        <li>ორივე ფეხი გაზომე და <b>დიდი</b> აიღე.</li>
+        <li>უმჯობესია საღამოს გაზომო — დღის ბოლოს ფეხი ოდნავ დიდდება.</li>
+      </ol>
+    </div>
+    <button class="btn wide" id="chartBack" style="margin-top:14px">
+      ${back ? "← პროდუქტთან დაბრუნება" : "გასაგებია"}</button>
+  </div>`, true);
+
+  box.querySelector("#chartBack").onclick = () => {
+    closeModal();
+    if (back) back();
   };
 }
 
@@ -438,7 +501,8 @@ function openCheckout() {
 
     const { error } = await sb.from("orders").insert({
       customer_name: name, phone, address: addr, note,
-      items: CART.map(i => ({ id: i.id, name: i.name, size: i.size, color: i.color, qty: i.qty, price: Number(i.price) })),
+      items: CART.map(i => ({ id: i.id, name: i.name, size: i.size, color: i.color,
+                              qty: i.qty, price: Number(i.price), code: i.code || "" })),
       total: cartTotal(),
     });
 

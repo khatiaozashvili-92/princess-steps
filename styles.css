@@ -343,6 +343,7 @@ tr:last-child td { border-bottom: none; }
   background: #fff; border: 1px solid var(--pink-line);
   border-radius: 8px; padding: 2px 7px; margin: 2px 3px 2px 0; font-size: 13px;
 }
+.sz u { text-decoration: none; font-size: 11px; color: var(--ink-soft); }
 .sz i { font-style: normal; font-weight: 700; color: var(--pink); }
 .sz i::before { content: "×"; font-weight: 400; color: var(--ink-soft); margin-left: 2px; }
 .sz.zero { opacity: .45; border-style: dashed; }
@@ -390,6 +391,35 @@ tr:last-child td { border-bottom: none; }
 .stock-row .rmrow {
   border: none; background: none; color: #B3261E; font-size: 15px; line-height: 1; padding: 2px;
 }
+
+/* კოდი (არტიკული) */
+.code-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.code-row label { font-size: 13px; font-weight: 600; color: var(--ink-soft); flex: none; }
+.code-row input {
+  flex: 1; min-width: 0; background: #fff;
+  border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 13.5px;
+}
+.code-row input:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
+.code-tag {
+  font-size: 11.5px; color: var(--ink-soft);
+  background: #F7F2F4; border-radius: 6px; padding: 1px 6px;
+  display: inline-block; margin-top: 3px; letter-spacing: .3px;
+}
+
+/* ზომების ცხრილი (მაღაზია) */
+.size-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 14px; }
+.size-table th, .size-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.size-table th { background: var(--pink-soft); font-size: 12.5px; }
+.size-table tr:last-child td { border-bottom: none; }
+.howto { background: #FFF8FA; border: 1px dashed var(--pink-line); border-radius: 12px; padding: 13px 15px; }
+.howto h4 { margin: 0 0 8px; font-size: 14px; }
+.howto ol { margin: 0; padding-right: 18px; padding-left: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); }
+.fit-note {
+  background: var(--pink-soft); border-radius: 10px;
+  padding: 8px 11px; font-size: 13.5px; margin-top: 8px;
+}
+.fit-note b { color: var(--pink); }
+.linkbtn.chart { font-size: 13.5px; margin-top: 6px; }
 
 /* ფოტოების ატვირთვა */
 .drop {

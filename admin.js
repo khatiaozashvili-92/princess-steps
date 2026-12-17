@@ -99,7 +99,12 @@ async function listProducts() {
       return cols.map((c, ix) => {
         const vs = variantsOf(p).filter(v => v.color === c).sort((a, b) => a.size - b.size);
         const sizesCell = vs.length
-          ? vs.map(v => `<span class="sz ${v.qty > 0 ? "" : "zero"}">${v.size}<i>${v.qty}</i></span>`).join("")
+          ? vs.map(v => {
+              const len = sizeCm(p, v.size);
+              return `<span class="sz ${v.qty > 0 ? "" : "zero"}"
+                ${len ? `title="შიდა სიგრძე ${len} სმ"` : ""}>${v.size}${
+                len ? `<u>${len}სმ</u>` : ""}<i>${v.qty}</i></span>`;
+            }).join("")
           : (hasStockData(p) ? `<span class="note">—</span>`
                              : `<span class="note">${(p.sizes || []).join(", ") || "—"}</span>`);
         const ph = c ? photoCount(p, c) : (p.photos || []).length;
@@ -112,7 +117,8 @@ async function listProducts() {
         return `<tr class="${ix === 0 ? "prow" : ""}">
           ${ix === 0 ? head : ""}
           <td class="tcell-color">${c
-            ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}`
+            ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}
+               ${codeOf(p, c) ? `<div class="code-tag">${esc(codeOf(p, c))}</div>` : ""}`
             : `<span class="note">—</span>`}</td>
           <td class="tcell-sizes">${sizesCell}</td>
           <td>${phCell}</td>
@@ -153,6 +159,11 @@ function productForm(p) {
     migratedPhotos = true;
   }
   colors.forEach(c => { if (!photosC[c]) photosC[c] = []; });
+
+  // კოდი (არტიკული) თითო ფერზე + შიდა სიგრძე თითო ზომაზე
+  const codes = { ...codesOf(p) };
+  const cm = {};
+  Object.entries(sizeCmMap(p)).forEach(([s, v]) => { cm[String(s)] = v; });
 
   // მარაგი: { "ვარდისფერი": { 20: 3, 22: 1 }, ... }
   const stock = {};
@@ -201,6 +212,16 @@ function productForm(p) {
       <div id="stockBox"></div>
     </div>
 
+    <div class="filter-group">
+      <h4>📏 ზომების სიგრძე — არასავალდებულო</h4>
+      <div class="note" style="margin-bottom:8px">
+        ჩაწერე <b>შიდა სიგრძე</b> სანტიმეტრებში (ფეხსაცმლის შიგნიდან, ქუსლიდან თითებამდე —
+        როგორც მომწოდებლის ცხრილშია). ერთნაირია ყველა ფერზე.
+        მყიდველი ამით მიხვდება, მოერგება თუ არა.
+      </div>
+      <div id="cmBox"></div>
+    </div>
+
     <div id="saveMsg"></div>
     <div style="display:flex;gap:10px">
       <button class="btn" id="saveBtn">${isNew ? "დამატება" : "შენახვა"}</button>
@@ -241,6 +262,12 @@ function productForm(p) {
           <span class="dot" style="background:${colorHex(c)}"></span>
           <b>${esc(c)}</b>
           <span class="sum">${ph.length} ფოტო · სულ ${sum} ცალი</span>
+        </div>
+
+        <div class="code-row">
+          <label>კოდი:</label>
+          <input type="text" value="${esc(codes[c] || "")}" data-code="${esc(c)}"
+            placeholder="მომწოდებლის არტიკული, მაგ: PS-1234-PK">
         </div>
 
         <div class="note" style="margin-bottom:6px">ფოტოები ამ ფერზე (${ph.length}/${MAX_PHOTOS}) —
@@ -331,6 +358,46 @@ function productForm(p) {
         paintStock();
       };
     });
+    box.querySelectorAll("[data-code]").forEach(inp => {
+      inp.oninput = () => { codes[inp.dataset.code] = inp.value; };
+    });
+
+    paintCm();
+  }
+
+  // --- შიდა სიგრძე: ზომები თვითონ აიკრიფება ფერების ბლოკებიდან ---
+  function paintCm() {
+    const el = body.querySelector("#cmBox");
+    if (!el) return;
+    const all = [...new Set(colors.flatMap(c => Object.keys(stock[c] || {})).map(Number))]
+      .filter(Number.isFinite).sort((a, b) => a - b);
+    if (!all.length) {
+      el.innerHTML = `<div class="note">ჯერ ზემოთ ჩაწერე ზომები — მერე აქ გამოჩნდება.</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="stock-rows">${all.map(s => `
+      <div class="stock-row">
+        <span>ზომა <b>${s}</b></span>
+        <input type="number" min="5" max="40" step="0.1" placeholder="—"
+          value="${cm[String(s)] ?? ""}" data-cm="${s}">
+        <span>სმ</span>
+      </div>`).join("")}</div>
+      <div class="note" style="margin-top:8px">
+        ${all.filter(s => Number(cm[String(s)]) > 0).length
+          ? `შევსებულია ${all.filter(s => Number(cm[String(s)]) > 0).length}/${all.length} —
+             მყიდველს დაუწერს: ზომა ${all.find(s => Number(cm[String(s)]) > 0)} →
+             უხდება ტერფს ${footRange(Number(cm[String(all.find(s => Number(cm[String(s)]) > 0))]))}`
+          : "თუ ცარიელს დატოვებ, მყიდველს სიგრძე არ გამოუჩნდება."}
+      </div>`;
+
+    el.querySelectorAll("[data-cm]").forEach(inp => {
+      inp.onchange = () => {
+        const s = inp.dataset.cm;
+        const v = Number(inp.value);
+        if (v > 0) cm[s] = Math.round(v * 10) / 10; else delete cm[s];
+        paintCm();
+      };
+    });
   }
   paintStock();
 
@@ -411,6 +478,12 @@ function productForm(p) {
       variants,
       photos: flatPhotos,
       photos_by_color: byColor,
+      codes: Object.fromEntries(colors
+        .map(c => [c, String(codes[c] || "").trim()])
+        .filter(([, v]) => v)),
+      size_cm: Object.fromEntries(allSizes
+        .map(s => [String(s), Number(cm[String(s)])])
+        .filter(([, v]) => Number.isFinite(v) && v > 0)),
       in_stock: variants.some(v => v.qty > 0),
     };
 
@@ -448,8 +521,9 @@ async function listOrders() {
       <td>${esc(o.customer_name)}</td>
       <td><a href="tel:${esc(String(o.phone).replace(/\s/g, ""))}">${esc(o.phone)}</a></td>
       <td style="white-space:normal;max-width:200px">${esc(o.address || "")}${o.note ? `<br><span class="note">💬 ${esc(o.note)}</span>` : ""}</td>
-      <td style="white-space:normal;max-width:260px">${(o.items || []).map(i =>
+      <td style="white-space:normal;max-width:280px">${(o.items || []).map(i =>
           `${esc(i.name)} <span class="note">(${i.size ? "ზომა " + esc(i.size) : ""}${i.color ? ", " + esc(i.color) : ""}) × ${i.qty}</span>`
+          + (i.code ? `<div class="code-tag">${esc(i.code)}</div>` : "")
         ).join("<br>")}</td>
       <td><b>${money(o.total)}</b></td>
       <td><select data-st="${o.id}" class="sort" style="padding:5px 8px">

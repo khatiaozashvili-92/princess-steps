@@ -106,6 +106,38 @@ function productInStock(p) {
   return totalStock(p) > 0;
 }
 
+// ===== ზომების სიგრძე (სმ) =====
+// size_cm: {"26": 16.0, "27": 16.7} — შიდა სიგრძე, ანუ ფეხსაცმლის შიგნიდან
+const GROWTH_MIN = 0.5;   // ზრდის მარაგი — მინიმუმი
+const GROWTH_MAX = 1.0;   // ზრდის მარაგი — მაქსიმუმი
+
+function sizeCmMap(p) {
+  const m = p?.size_cm;
+  return (m && typeof m === "object" && !Array.isArray(m)) ? m : {};
+}
+function sizeCm(p, size) {
+  const v = Number(sizeCmMap(p)[String(size)]);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+function hasSizeChart(p) {
+  return Object.values(sizeCmMap(p)).some(v => Number(v) > 0);
+}
+const num1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, "");
+// რა ტერფს უხდება ეს შიდა სიგრძე
+function footRange(cm) {
+  return `${num1(cm - GROWTH_MAX)}–${num1(cm - GROWTH_MIN)} სმ`;
+}
+
+// ===== კოდი (არტიკული) ფერების მიხედვით =====
+function codesOf(p) {
+  const m = p?.codes;
+  return (m && typeof m === "object" && !Array.isArray(m)) ? m : {};
+}
+function codeOf(p, color) {
+  const c = codesOf(p)[color];
+  return typeof c === "string" ? c.trim() : "";
+}
+
 function fmtDate(iso) {
   if (!iso) return "";
   const d = new Date(iso);
