@@ -199,9 +199,14 @@ function productForm(p) {
       <textarea id="fDesc" placeholder="მასალა, ძირი, მოვლა, რჩევა ზომაზე…">${esc(p?.description || "")}</textarea></div>
 
     <div class="filter-group"><h4>ფერები * (მონიშნე რა ფერები გაქვს)</h4>
-      <div class="swatches" id="fColors">${COLORS.map(c =>
-        `<button type="button" class="swatch ${colors.includes(c.name) ? "on" : ""}" data-color="${esc(c.name)}"
-          title="${esc(c.name)}" style="background:${c.hex};--mark:${markOn(c.hex)}"></button>`).join("")}</div></div>
+      <div class="swatches" id="fColors">${
+        // სიის ფერები + ის ძველი ფერები, რაც ამ პროდუქტს აქვს, სიაში კი აღარაა
+        COLORS.map(c => c.name)
+          .concat(colors.filter(c => !COLORS.some(x => x.name === c)))
+          .map(name => `<button type="button" class="swatch ${colors.includes(name) ? "on" : ""}"
+            data-color="${esc(name)}" title="${esc(name)}"
+            style="background:${colorHex(name)};--mark:${markOn(colorHex(name))}"></button>`).join("")
+      }</div></div>
 
     <div class="filter-group">
       <h4>თითო ფერი ცალკე — ფოტოები, ზომები და რაოდენობა *</h4>
