@@ -102,7 +102,7 @@ async function listProducts() {
           ? vs.map(v => {
               const len = sizeCm(p, v.size);
               return `<span class="sz ${v.qty > 0 ? "" : "zero"}"
-                ${len ? `title="შიდა სიგრძე ${len} სმ"` : ""}>${v.size}${
+                ${len ? `title="უხდება ტერფს ${len} სმ"` : ""}>${v.size}${
                 len ? `<u>${len}სმ</u>` : ""}<i>${v.qty}</i></span>`;
             }).join("")
           : (hasStockData(p) ? `<span class="note">—</span>`
@@ -160,7 +160,7 @@ function productForm(p) {
   }
   colors.forEach(c => { if (!photosC[c]) photosC[c] = []; });
 
-  // კოდი (არტიკული) თითო ფერზე + შიდა სიგრძე თითო ზომაზე
+  // კოდი (არტიკული) თითო ფერზე + ტერფის სიგრძე თითო ზომაზე
   const codes = { ...codesOf(p) };
   const cm = {};
   Object.entries(sizeCmMap(p)).forEach(([s, v]) => { cm[String(s)] = v; });
@@ -218,11 +218,12 @@ function productForm(p) {
     </div>
 
     <div class="filter-group">
-      <h4>📏 ზომების სიგრძე — არასავალდებულო</h4>
+      <h4>📏 ტერფის სიგრძე — არასავალდებულო</h4>
       <div class="note" style="margin-bottom:8px">
-        ჩაწერე <b>შიდა სიგრძე</b> სანტიმეტრებში (ფეხსაცმლის შიგნიდან, ქუსლიდან თითებამდე —
-        როგორც მომწოდებლის ცხრილშია). ერთნაირია ყველა ფერზე.
-        მყიდველი ამით მიხვდება, მოერგება თუ არა.
+        ჩაწერე <b>ტერფის სიგრძე</b> სანტიმეტრებში — ანუ რა ზომის ტერფს უხდება ეს ნომერი
+        (მომწოდებლის ცხრილში: „длина стопы" / „foot length"). ერთნაირია ყველა ფერზე.<br>
+        თუ მომწოდებელი <b>შიდა სიგრძეს</b> („стелька" / „insole") გაძლევს, გამოაკელი 0.5–1 სმ
+        და ტერფის სიგრძე ჩაწერე.
       </div>
       <div id="cmBox"></div>
     </div>
@@ -370,7 +371,7 @@ function productForm(p) {
     paintCm();
   }
 
-  // --- შიდა სიგრძე: ზომები თვითონ აიკრიფება ფერების ბლოკებიდან ---
+  // --- ტერფის სიგრძე: ზომები თვითონ აიკრიფება ფერების ბლოკებიდან ---
   function paintCm() {
     const el = body.querySelector("#cmBox");
     if (!el) return;
@@ -391,7 +392,7 @@ function productForm(p) {
         ${all.filter(s => Number(cm[String(s)]) > 0).length
           ? `შევსებულია ${all.filter(s => Number(cm[String(s)]) > 0).length}/${all.length} —
              მყიდველს დაუწერს: ზომა ${all.find(s => Number(cm[String(s)]) > 0)} →
-             უხდება ტერფს ${footRange(Number(cm[String(all.find(s => Number(cm[String(s)]) > 0))]))}`
+             უხდება ტერფს ${footText(Number(cm[String(all.find(s => Number(cm[String(s)]) > 0))]))}`
           : "თუ ცარიელს დატოვებ, მყიდველს სიგრძე არ გამოუჩნდება."}
       </div>`;
 

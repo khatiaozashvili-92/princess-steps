@@ -113,9 +113,9 @@ function productInStock(p) {
 }
 
 // ===== ზომების სიგრძე (სმ) =====
-// size_cm: {"26": 16.0, "27": 16.7} — შიდა სიგრძე, ანუ ფეხსაცმლის შიგნიდან
-const GROWTH_MIN = 0.5;   // ზრდის მარაგი — მინიმუმი
-const GROWTH_MAX = 1.0;   // ზრდის მარაგი — მაქსიმუმი
+// size_cm: {"26": 16.0, "27": 16.7}
+// ეს არის ᲢᲔᲠᲤᲘᲡ სიგრძე — ანუ რა ზომის ტერფს უხდება ეს ნომერი
+// (ასე აძლევს მომწოდებელი: "длина стопы" / "foot length").
 
 function sizeCmMap(p) {
   const m = p?.size_cm;
@@ -129,9 +129,8 @@ function hasSizeChart(p) {
   return Object.values(sizeCmMap(p)).some(v => Number(v) > 0);
 }
 const num1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, "");
-// რა ტერფს უხდება ეს შიდა სიგრძე
-function footRange(cm) {
-  return `${num1(cm - GROWTH_MAX)}–${num1(cm - GROWTH_MIN)} სმ`;
+function footText(cm) {
+  return `${num1(cm)} სმ`;
 }
 
 // ===== კოდი (არტიკული) ფერების მიხედვით =====

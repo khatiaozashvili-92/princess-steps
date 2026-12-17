@@ -306,12 +306,12 @@ function openProduct(id, preferColor) {
       const v = color ? codeOf(p, color) : "";
       code.textContent = v ? "კოდი: " + v : "";
     }
-    // შიდა სიგრძე არჩეულ ზომაზე
+    // ტერფის სიგრძე არჩეულ ზომაზე
     const fit = box.querySelector("#fitNote");
     if (fit) {
       const len = size ? sizeCm(p, size) : null;
       fit.innerHTML = len
-        ? `<div class="fit-note">შიდა სიგრძე <b>${len} სმ</b> · უხდება ტერფს ${footRange(len)}</div>`
+        ? `<div class="fit-note">ეს ზომა უხდება ტერფს <b>${footText(len)}</b></div>`
         : "";
     }
     if (!note) return;
@@ -385,13 +385,13 @@ function openSizeChart(p, back) {
     <h3>📏 ზომები და გაზომვა</h3>
     ${rows.length ? `
       <div class="note" style="margin-bottom:10px">
-        „შიდა სიგრძე" — ფეხსაცმლის შიგნიდან, ქუსლიდან თითებამდე.
-        ტერფზე 0.5–1 სმ მარაგი უნდა დარჩეს, რომ ფეხი თავისუფლად იყოს.
+        გაზომე ბავშვის ტერფი და იპოვე სვეტში. თუ ზუსტად ორ ზომას შორისაა —
+        <b>აიღე დიდი</b>.
       </div>
       <table class="size-table">
-        <thead><tr><th>ზომა</th><th>შიდა სიგრძე</th><th>უხდება ტერფს</th></tr></thead>
+        <thead><tr><th>ზომა</th><th>ტერფის სიგრძე</th></tr></thead>
         <tbody>${rows.map(r =>
-          `<tr><td><b>${r.s}</b></td><td>${r.cm} სმ</td><td>${footRange(r.cm)}</td></tr>`).join("")}</tbody>
+          `<tr><td><b>${r.s}</b></td><td>${footText(r.cm)}</td></tr>`).join("")}</tbody>
       </table>`
       : `<div class="msg warn">ამ მოდელზე სიგრძეები ჯერ არ არის მითითებული —
            ზომის დასაზუსტებლად დაგვიკავშირდით.</div>`}
@@ -404,6 +404,7 @@ function openSizeChart(p, back) {
         <li>გაზომე სახაზავით ქუსლიდან ნიშნულამდე.</li>
         <li>ორივე ფეხი გაზომე და <b>დიდი</b> აიღე.</li>
         <li>უმჯობესია საღამოს გაზომო — დღის ბოლოს ფეხი ოდნავ დიდდება.</li>
+        <li>მიღებული სანტიმეტრი ზემოთ ცხრილს შეადარე. ორ ზომას შორის — დიდი აიღე.</li>
       </ol>
     </div>
     <button class="btn wide" id="chartBack" style="margin-top:14px">
