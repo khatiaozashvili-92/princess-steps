@@ -482,19 +482,86 @@ tr:last-child td { border-bottom: none; }
   border-radius: 6px; padding: 1px 5px;
 }
 
+/* ---------- ფილტრის ფურცელი და ყიდვის ზოლი (ტელეფონი) ---------- */
+.filter-btn { display: none; position: relative; }
+.fcount {
+  background: var(--pink); color: #fff; border-radius: 999px;
+  min-width: 20px; height: 20px; font-size: 11.5px; font-weight: 700;
+  display: inline-grid; place-items: center; padding: 0 5px; margin-right: 4px;
+}
+.sheet-head, .sheet-done { display: none; }
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 85;
+  background: rgba(58,43,49,.45);
+}
+.buy-bar { margin-top: 14px; }
+
 /* ---------- ტელეფონი ---------- */
 @media (max-width: 860px) {
-  .layout { flex-direction: column; }
-  .sidebar { width: 100%; position: static; max-height: none; }
+  body { -webkit-tap-highlight-color: rgba(228,96,127,.15); }
+  .layout { flex-direction: column; padding-top: 14px; }
+
+  /* ფილტრი ქვემოდან ამოდის, ეკრანს აღარ იკავებს */
+  .filter-btn { display: inline-flex; }
+  .sidebar {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto;
+    z-index: 90; border-radius: 20px 20px 0 0; border-bottom: none;
+    max-height: 82vh; overflow-y: auto;
+    padding: 0 16px 16px;
+    transform: translateY(102%); transition: transform .25s ease;
+    box-shadow: 0 -8px 28px rgba(58,43,49,.18);
+  }
+  .sidebar.open { transform: translateY(0); }
+  .sheet-head {
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 2; background: var(--card);
+    padding: 14px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
+  }
+  .sheet-head b { flex: 1; font-size: 17px; }
+  .sheet-x {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: #fff; font-size: 16px; line-height: 1;
+  }
+  .sheet-done { display: block; margin-top: 6px; }
+
+  /* თითისთვის მოხერხებული ღილაკები */
+  .chip { padding: 9px 15px; font-size: 15px; }
+  .swatch { width: 38px; height: 38px; }
+  .swatch.on::after { font-size: 17px; }
+  .qty button { width: 38px; height: 38px; font-size: 19px; }
+  .btn { padding: 12px 18px; }
+  .btn.sm { padding: 9px 13px; }
+  .thumb { width: 64px; height: 64px; }
+
   .detail { flex-direction: column; padding: 16px; }
   .detail-gallery { width: 100%; }
-  .hero { padding: 22px 0 20px; }
-  .hero h1 { font-size: 21px; }
+  .hero { padding: 20px 0 18px; }
+  .hero h1 { font-size: 20px; }
+  .hero p { font-size: 14px; }
+  .toolbar { gap: 8px; }
+  input.search { min-width: 120px; }
+
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  /* ტელეფონზე 3 და 5 ვიწროა — ორ სვეტად ვაქცევთ */
   .grid[data-cols="3"], .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid[data-cols="1"] .card-img { width: 38%; }
   .logo span { display: none; }
+
   .modal { padding: 0; align-items: stretch; }
   .modal-box { max-height: 100vh; border-radius: 0; width: 100%; }
+
+  /* ყიდვის ღილაკი ყოველთვის თვალწინ */
+  .buy-bar {
+    position: sticky; bottom: 0; z-index: 3;
+    background: var(--card); border-top: 1px solid var(--line);
+    margin: 14px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px; align-items: center;
+  }
+  .buy-bar .btn { flex: 1; }
+  .cart-row .btn.danger { padding: 8px 10px; }
+}
+
+@media (max-width: 420px) {
+  .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .buy-bar { flex-direction: column; }
+  .buy-bar .btn { width: 100%; }
 }
