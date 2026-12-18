@@ -93,7 +93,9 @@ async function load() {
   }
   grid.innerHTML = Array(8).fill('<div class="skeleton"></div>').join("");
 
-  const { data, error } = await sb.from("products").select("*").order("created_at", { ascending: false });
+  const { data, error } = await sb.from("products").select("*")
+    .order("sort_order", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error) {
     grid.innerHTML = "";
     document.getElementById("banner").innerHTML =

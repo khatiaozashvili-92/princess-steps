@@ -1,0 +1,13 @@
+-- ====================================================================
+-- Princess Steps Georgia — პროდუქტების თანმიმდევრობა კატალოგში
+-- გაუშვი Supabase-ში ერთხელ: SQL Editor → New query → ჩასვი → Run
+-- არსებულ პროდუქტებს არაფერი დაემართება.
+-- ====================================================================
+
+-- რიგითობა: რაც უფრო დიდი რიცხვია, მით უფრო ზემოთ ჩანს კატალოგში
+alter table products
+  add column if not exists sort_order int not null default 0;
+
+create index if not exists products_sort_idx on products (sort_order desc, created_at desc);
+
+-- დასრულდა. შედეგში უნდა ეწეროს "Success".

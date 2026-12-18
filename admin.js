@@ -60,7 +60,9 @@ function paintTab() {
 async function listProducts() {
   const body = document.getElementById("tabBody");
   body.innerHTML = `<div class="note">იტვირთება…</div>`;
-  const { data, error } = await sb.from("products").select("*").order("created_at", { ascending: false });
+  const { data, error } = await sb.from("products").select("*")
+    .order("sort_order", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error) { body.innerHTML = `<div class="msg err">${esc(error.message)}</div>`; return; }
   if (!data.length) {
     body.innerHTML = `<div class="empty"><div class="big">👟</div>ჯერ პროდუქტი არ გაქვს დამატებული.<br><br>
@@ -69,10 +71,10 @@ async function listProducts() {
   }
   body.innerHTML = `<table class="list-table">
     <thead><tr>
-      <th></th><th>პროდუქტი</th><th>ფერი</th><th>ზომები და მარაგი</th>
-      <th>ფოტო</th><th>სულ</th><th></th>
+      <th title="კატალოგში რიგითობა">რიგი</th><th></th><th>პროდუქტი</th><th>ფერი</th>
+      <th>ზომები და მარაგი</th><th>ფოტო</th><th>სულ</th><th></th>
     </tr></thead>
-    <tbody>${data.map(p => {
+    <tbody>${data.map((p, pIx) => {
       const cols = (p.colors || []).length ? p.colors : [null];
       const n = cols.length;
       const first = photosOf(p, cols[0]);
@@ -95,6 +97,15 @@ async function listProducts() {
           <button class="btn ghost sm" data-edit="${esc(p.id)}">რედაქტირება</button>
           <button class="btn danger sm" data-del="${esc(p.id)}">წაშლა</button>
         </td>`;
+      const move = `
+        <td rowspan="${n}" class="tcell-move">
+          <button class="mv" data-top="${esc(p.id)}" title="პირველზე ამოწევა"
+            ${pIx === 0 ? "disabled" : ""}>⤒</button>
+          <button class="mv" data-up="${esc(p.id)}" title="ზემოთ"
+            ${pIx === 0 ? "disabled" : ""}>↑</button>
+          <button class="mv" data-down="${esc(p.id)}" title="ქვემოთ"
+            ${pIx === data.length - 1 ? "disabled" : ""}>↓</button>
+        </td>`;
 
       return cols.map((c, ix) => {
         const vs = variantsOf(p).filter(v => v.color === c).sort((a, b) => a.size - b.size);
@@ -115,7 +126,7 @@ async function listProducts() {
               ? `<span class="note" title="ფოტოები ჯერ ფერებზე არ არის გადანაწილებული — ყველა ერთადაა">${shared} ერთად</span>`
               : `<span class="note" title="ამ ფერს ფოტო არ აქვს">0</span>`);
         return `<tr class="${ix === 0 ? "prow" : ""}">
-          ${ix === 0 ? head : ""}
+          ${ix === 0 ? move + head : ""}
           <td class="tcell-color">${c
             ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}
                ${codeOf(p, c) ? `<div class="code-tag">${esc(codeOf(p, c))}</div>` : ""}`
@@ -138,6 +149,32 @@ async function listProducts() {
     if (error) alert("ვერ წაიშალა: " + error.message);
     listProducts();
   });
+
+  // --- კატალოგში რიგითობის შეცვლა ---
+  const moveTo = async (id, where) => {
+    const list = data.slice();
+    const from = list.findIndex(x => String(x.id) === String(id));
+    if (from < 0) return;
+    const to = where === "top" ? 0 : where === "up" ? from - 1 : from + 1;
+    if (to < 0 || to >= list.length) return;
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    await saveOrder(list, body);
+  };
+  body.querySelectorAll("[data-up]").forEach(b => b.onclick = () => moveTo(b.dataset.up, "up"));
+  body.querySelectorAll("[data-down]").forEach(b => b.onclick = () => moveTo(b.dataset.down, "down"));
+  body.querySelectorAll("[data-top]").forEach(b => b.onclick = () => moveTo(b.dataset.top, "top"));
+}
+
+// ახალი რიგითობა ბაზაში: პირველს ყველაზე დიდი რიცხვი
+async function saveOrder(list, body) {
+  body.querySelectorAll(".mv").forEach(b => b.disabled = true);
+  const n = list.length;
+  const results = await Promise.all(list.map((p, i) =>
+    sb.from("products").update({ sort_order: n - i }).eq("id", p.id)));
+  const bad = results.find(r => r.error);
+  if (bad) alert("რიგითობა ვერ შეინახა: " + bad.error.message);
+  listProducts();
 }
 
 // ---------- პროდუქტის ფორმა ----------
@@ -283,9 +320,9 @@ function productForm(p) {
           <button type="button" class="linkbtn" data-pick="${esc(c)}">აირჩიე ფაილები</button>
           <input type="file" accept="image/*" multiple hidden data-file="${esc(c)}">
         </div>
-        ${ph.length ? `<div class="photo-list">${ph.map((path, i) => `
-          <div class="photo-item">
-            <img src="${esc(photoUrl(path))}" alt="">
+        ${ph.length ? `<div class="photo-list" data-plist="${esc(c)}">${ph.map((path, i) => `
+          <div class="photo-item" draggable="true" data-drag="${esc(c)}|${i}">
+            <img src="${esc(photoUrl(path))}" alt="" draggable="false">
             <button type="button" class="rm" data-rmph="${esc(c)}|${i}" title="წაშლა">✕</button>
             ${i === 0 ? `<span class="main-tag">მთავარი</span>` : ""}
             <div style="display:flex;gap:4px;justify-content:center;margin-top:4px">
@@ -344,6 +381,40 @@ function productForm(p) {
       if (to < 0 || to >= arr.length) return;
       [arr[from], arr[to]] = [arr[to], arr[from]];
       paintStock();
+    });
+
+    // --- ფოტოების გადათრევით გადალაგება (კომპიუტერზე) ---
+    let dragFrom = null;
+    box.querySelectorAll("[data-drag]").forEach(el => {
+      el.addEventListener("dragstart", e => {
+        dragFrom = el.dataset.drag;
+        el.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        try { e.dataTransfer.setData("text/plain", dragFrom); } catch {}
+      });
+      el.addEventListener("dragend", () => {
+        el.classList.remove("dragging");
+        box.querySelectorAll(".drop-here").forEach(x => x.classList.remove("drop-here"));
+        dragFrom = null;
+      });
+      el.addEventListener("dragover", e => {
+        if (!dragFrom || dragFrom.split("|")[0] !== el.dataset.drag.split("|")[0]) return;
+        e.preventDefault();
+        el.classList.add("drop-here");
+      });
+      el.addEventListener("dragleave", () => el.classList.remove("drop-here"));
+      el.addEventListener("drop", e => {
+        e.preventDefault();
+        if (!dragFrom) return;
+        const [cFrom, iFrom] = dragFrom.split("|");
+        const [cTo, iTo] = el.dataset.drag.split("|");
+        if (cFrom !== cTo) return;                       // მხოლოდ ერთი ფერის შიგნით
+        const arr = photosC[cFrom];
+        const [moved] = arr.splice(Number(iFrom), 1);
+        arr.splice(Number(iTo), 0, moved);
+        dragFrom = null;
+        paintStock();
+      });
     });
 
     box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
@@ -422,9 +493,12 @@ function productForm(p) {
       return;
     }
     for (let i = 0; i < files.length; i++) {
+      // ჯერ მოჭრა, მერე ატვირთვა
+      const cropped = await cropPhoto(files[i], i + 1, files.length);
+      if (!cropped) { show(`<div class="msg warn">ატვირთვა შეჩერდა</div>`); return; }
       show(`<div class="msg">ვტვირთავ ${i + 1}/${files.length}…</div>`);
       try {
-        const blob = await shrink(files[i]);
+        const blob = await shrink(cropped);
         const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
         const { error } = await sb.storage.from(PHOTO_BUCKET)
           .upload(name, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
@@ -540,6 +614,78 @@ async function listOrders() {
     const { error } = await sb.from("orders").update({ status: sel.value }).eq("id", sel.dataset.st);
     if (error) alert("ვერ შეიცვალა: " + error.message);
     else listOrders();
+  });
+}
+
+// ---------- ფოტოს მოჭრა ატვირთვამდე ----------
+// აბრუნებს Blob-ს (მოჭრილს ან თავდაპირველს), ან null თუ გააუქმა
+function cropPhoto(file, nth, total) {
+  return new Promise(resolve => {
+    // თუ ბიბლიოთეკა ვერ ჩაიტვირთა, უბრალოდ ვტვირთავთ მოჭრის გარეშე
+    if (typeof Cropper === "undefined") return resolve(file);
+
+    const url = URL.createObjectURL(file);
+    const root = document.getElementById("modals");
+    root.innerHTML = `<div class="modal"><div class="modal-box narrow"><div class="modal-pad">
+      <h3>ფოტოს მოჭრა ${total > 1 ? `(${nth}/${total})` : ""}</h3>
+      <div class="note" style="margin-bottom:10px">
+        გადაათრიე ჩარჩო ან ფოტო, კუთხეებით შეცვალე ზომა.
+        კატალოგში კვადრატი ყველაზე კარგად ჩანს.
+      </div>
+      <div class="crop-wrap"><img id="cropImg" alt=""></div>
+      <div class="crop-tools">
+        <button class="btn ghost sm" data-ar="1" id="arSquare">⬜ კვადრატი</button>
+        <button class="btn ghost sm" data-ar="free">↔️ თავისუფალი</button>
+        <button class="btn ghost sm" data-rot="-90">↺</button>
+        <button class="btn ghost sm" data-rot="90">↻</button>
+        <button class="btn ghost sm" data-reset="1">საწყისი</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn" id="cropOk">✂️ მოჭრა და ატვირთვა</button>
+        <button class="btn ghost" id="cropSkip">მოჭრის გარეშე</button>
+        <button class="btn ghost" id="cropCancel">გაუქმება</button>
+      </div>
+    </div></div></div>`;
+    document.body.style.overflow = "hidden";
+
+    const img = root.querySelector("#cropImg");
+    let cropper = null;
+    const done = value => {
+      try { cropper && cropper.destroy(); } catch {}
+      URL.revokeObjectURL(url);
+      root.innerHTML = "";
+      document.body.style.overflow = "";
+      resolve(value);
+    };
+
+    img.onload = () => {
+      cropper = new Cropper(img, {
+        aspectRatio: 1, viewMode: 1, autoCropArea: 1,
+        dragMode: "move", background: false, responsive: true,
+      });
+      root.querySelector("#arSquare").classList.add("on");
+    };
+    img.src = url;
+
+    root.querySelectorAll("[data-ar]").forEach(b => b.onclick = () => {
+      root.querySelectorAll("[data-ar]").forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+      cropper?.setAspectRatio(b.dataset.ar === "free" ? NaN : 1);
+    });
+    root.querySelectorAll("[data-rot]").forEach(b => b.onclick = () => cropper?.rotate(Number(b.dataset.rot)));
+    root.querySelector("[data-reset]").onclick = () => cropper?.reset();
+
+    root.querySelector("#cropOk").onclick = () => {
+      if (!cropper) return done(file);
+      const canvas = cropper.getCroppedCanvas({
+        maxWidth: 1600, maxHeight: 1600,
+        fillColor: "#fff", imageSmoothingQuality: "high",
+      });
+      if (!canvas) return done(file);
+      canvas.toBlob(b => done(b || file), "image/jpeg", 0.9);
+    };
+    root.querySelector("#cropSkip").onclick = () => done(file);
+    root.querySelector("#cropCancel").onclick = () => done(null);
   });
 }
 

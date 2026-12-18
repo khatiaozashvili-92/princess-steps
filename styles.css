@@ -348,6 +348,14 @@ tr:last-child td { border-bottom: none; }
 .sz i::before { content: "×"; font-weight: 400; color: var(--ink-soft); margin-left: 2px; }
 .sz.zero { opacity: .45; border-style: dashed; }
 .sz.zero i { color: var(--ink-soft); }
+.tcell-move { width: 46px; min-width: 46px; text-align: center; padding: 8px 4px; }
+.mv {
+  display: block; width: 32px; height: 28px; margin: 0 auto 4px;
+  border: 1px solid var(--line); background: #fff; border-radius: 8px;
+  font-size: 14px; line-height: 1; color: var(--ink);
+}
+.mv:hover:not(:disabled) { border-color: var(--pink); color: var(--pink); background: var(--pink-soft); }
+.mv:disabled { opacity: .3; cursor: default; }
 .tcell-act { white-space: nowrap; }
 .tcell-act .btn { display: block; width: 100%; margin-bottom: 5px; }
 .tcell-act .btn:last-child { margin-bottom: 0; }
@@ -428,7 +436,17 @@ tr:last-child td { border-bottom: none; }
 }
 .drop.hot { background: var(--pink-soft); border-color: var(--pink); }
 .photo-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.photo-item { position: relative; width: 94px; }
+.photo-item { position: relative; width: 94px; cursor: grab; }
+.photo-item.dragging { opacity: .4; }
+.photo-item.drop-here img { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+/* ფოტოს მოჭრა */
+.crop-wrap {
+  max-height: 58vh; background: #F6EDF0; border-radius: 12px; overflow: hidden;
+}
+.crop-wrap img { max-width: 100%; display: block; }
+.crop-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.crop-tools .btn.on { background: var(--pink); color: #fff; border-color: var(--pink); }
 .photo-item img {
   width: 94px; height: 94px; object-fit: cover;
   border-radius: 12px; border: 1px solid var(--line);
