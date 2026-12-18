@@ -107,6 +107,15 @@ function photoCount(p, color) {
   return Array.isArray(m[color]) ? m[color].length : 0;
 }
 
+// ზომების ჩამონათვალი: ერთია — „30", რამდენიმეა — „30, 31, 32"
+// ძალიან ბევრი რომ არ გაიწელოს, 8-ზე მეტს ჭრის
+function sizeList(sizes, max = 8) {
+  const a = (sizes || []).slice().sort((x, y) => x - y);
+  if (!a.length) return "";
+  if (a.length <= max) return a.join(", ");
+  return a.slice(0, max).join(", ") + "…";
+}
+
 function productInStock(p) {
   if (!hasStockData(p)) return p.in_stock !== false;
   return totalStock(p) > 0;

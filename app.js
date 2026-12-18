@@ -169,7 +169,7 @@ function render() {
       <div class="card-img" data-open="${esc(p.id)}" data-color="${esc(picked || "")}">${img}${tag}${dots}</div>
       <div class="card-body">
         <div class="card-title">${esc(p.name)}</div>
-        <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizes[0] + "–" + sizes[sizes.length-1] : ""}</div>
+        <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizeList(sizes) : ""}</div>
         ${dotsColors}
         <div class="price">${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}</div>
         <button class="btn sm wide" data-open="${esc(p.id)}" data-color="${esc(picked || "")}"
