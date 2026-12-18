@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 
@@ -64,6 +64,11 @@
           <option value="desc">ფასი: მაღლიდან დაბლა ↓</option>
         </select>
         <span class="count" id="count"></span>
+        <div class="view-switch" id="viewSwitch" title="რამდენი სურათი ერთ რიგში">
+          <button data-cols="1">1</button>
+          <button data-cols="3">3</button>
+          <button data-cols="5">5</button>
+        </div>
       </div>
       <div class="grid" id="grid"></div>
     </main>
@@ -81,8 +86,8 @@
 <div id="modals"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

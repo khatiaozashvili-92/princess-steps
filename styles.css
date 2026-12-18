@@ -136,11 +136,31 @@ select.sort, input.search {
 }
 input.search { flex: 1; min-width: 150px; }
 
+/* ---------- ხედის გადამრთველი (1 / 3 / 5 რიგში) ---------- */
+.view-switch {
+  display: inline-flex; gap: 2px; margin-right: auto;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 3px;
+}
+.view-switch button {
+  border: none; background: none; border-radius: 9px;
+  padding: 5px 11px; font-size: 13.5px; font-weight: 600; color: var(--ink-soft);
+  min-width: 32px;
+}
+.view-switch button.on { background: var(--pink); color: #fff; }
+.view-switch button:hover:not(.on) { background: var(--pink-soft); color: var(--ink); }
+
 /* ---------- პროდუქტების ბადე ---------- */
 .grid {
   display: grid; gap: 18px;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
+.grid[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+.grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid[data-cols="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* ერთ სვეტზე ბარათი გვერდულად ეწყობა, რომ ფოტო არ გაიბეროს */
+.grid[data-cols="1"] .card { flex-direction: row; }
+.grid[data-cols="1"] .card-img { width: 42%; flex: none; }
+.grid[data-cols="1"] .card-body { justify-content: center; }
 .card {
   background: var(--card); border: 1px solid var(--line);
   border-radius: var(--radius); overflow: hidden;
@@ -471,6 +491,9 @@ tr:last-child td { border-bottom: none; }
   .hero { padding: 22px 0 20px; }
   .hero h1 { font-size: 21px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  /* ტელეფონზე 3 და 5 ვიწროა — ორ სვეტად ვაქცევთ */
+  .grid[data-cols="3"], .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid[data-cols="1"] .card-img { width: 38%; }
   .logo span { display: none; }
   .modal { padding: 0; align-items: stretch; }
   .modal-box { max-height: 100vh; border-radius: 0; width: 100%; }

@@ -62,6 +62,23 @@ function buildFilters() {
     `<button class="chip ${F.styles.includes(s) ? "on" : ""}" data-k="styles" data-v="${esc(s)}">${esc(s)}</button>`).join(""));
 }
 
+// ---------- რამდენი სურათი ერთ რიგში (1 / 3 / 5) ----------
+function wireViewSwitch() {
+  const grid = document.getElementById("grid");
+  const sw = document.getElementById("viewSwitch");
+  let cols = "3";
+  try { cols = localStorage.getItem("ps_cols") || "3"; } catch {}
+  if (!["1", "3", "5"].includes(cols)) cols = "3";
+
+  const apply = v => {
+    grid.dataset.cols = v;
+    sw.querySelectorAll("[data-cols]").forEach(b => b.classList.toggle("on", b.dataset.cols === v));
+    try { localStorage.setItem("ps_cols", v); } catch {}
+  };
+  apply(cols);
+  sw.querySelectorAll("[data-cols]").forEach(b => b.onclick = () => apply(b.dataset.cols));
+}
+
 function wireFilters() {
   document.querySelector(".sidebar").addEventListener("click", e => {
     const b = e.target.closest("[data-k]");
@@ -564,6 +581,7 @@ document.getElementById("footerInfo").innerHTML =
   + (SHOP.instagram ? ` · <a href="https://instagram.com/${encodeURIComponent(SHOP.instagram)}" target="_blank" rel="noopener">Instagram</a>` : "");
 
 wireFilters();
+wireViewSwitch();
 paintCartCount();
 load();
 showAdminLinkIfOwner();
