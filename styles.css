@@ -22,7 +22,7 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
 
 body {
   margin: 0;
@@ -31,6 +31,7 @@ body {
   font-size: 15px;
   line-height: 1.55;
   min-height: 100vh;
+  overflow-x: hidden;
   /* პასტელური ცისარტყელა — რბილი, თვალს არ ღლის */
   background: linear-gradient(140deg,
     #FCE7F1 0%,    /* ვარდისფერი */
@@ -78,8 +79,10 @@ a { color: var(--pink); }
   font-size: 14px; white-space: nowrap;
 }
 .icon-btn:hover { border-color: var(--pink-line); }
+.icon-btn .lbl { display: inline; margin-right: 5px; }
+#cartBtn { font-size: 17px; padding: 7px 13px; }
 .badge {
-  position: absolute; top: -7px; left: -7px;
+  position: absolute; top: -6px; left: -6px;
   background: var(--pink); color: #fff;
   min-width: 20px; height: 20px; border-radius: 10px;
   font-size: 11px; font-weight: 700;
@@ -578,6 +581,14 @@ tr:last-child td { border-bottom: none; }
   .grid[data-cols="2"], .grid[data-cols="3"], .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid[data-cols="1"] .card-img { width: 38%; }
   .logo span { display: none; }
+  .logo b { font-size: 16px; }
+  /* ზედა ზოლი: მხოლოდ ხატულები, რომ ეკრანს არ გასცდეს */
+  .topbar-in { gap: 6px; min-height: 54px; }
+  .icon-btn { padding: 8px 10px; font-size: 16px; gap: 0; }
+  .icon-btn .lbl { display: none; }
+  .wrap { padding: 0 12px; }
+  .grid { gap: 10px; }
+  .card-body { padding: 10px 11px 12px; gap: 6px; }
 
   .modal { padding: 0; align-items: stretch; }
   .modal-box { max-height: 100vh; border-radius: 0; width: 100%; }
