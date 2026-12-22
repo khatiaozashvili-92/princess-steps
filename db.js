@@ -151,6 +151,18 @@ function codeOf(p, color) {
   const c = codesOf(p)[color];
   return typeof c === "string" ? c.trim() : "";
 }
+// მყიდველს დასახელების ნაცვლად კოდი ეჩვენება.
+// თუ ამ ფერს კოდი არ აქვს — სხვა ფერის კოდი, თორემ სტილი.
+function publicName(p, color) {
+  const own = codeOf(p, color);
+  if (own) return own;
+  const any = Object.values(codesOf(p)).map(v => String(v || "").trim()).find(Boolean);
+  return any || p?.style || "მოდელი";
+}
+// ძებნა — კოდით და სტილით (დასახელება მყიდველს არ ეჩვენება)
+function searchText(p) {
+  return (Object.values(codesOf(p)).join(" ") + " " + (p?.style || "")).toLowerCase();
+}
 
 function fmtDate(iso) {
   if (!iso) return "";

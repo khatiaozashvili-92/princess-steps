@@ -155,7 +155,7 @@ function visible() {
   const wantSizes = F.sizes.map(Number);
   let out = PRODUCTS.filter(p => {
     if (F.styles.length && !F.styles.includes(p.style)) return false;
-    if (F.q && !String(p.name || "").toLowerCase().includes(F.q)) return false;
+    if (F.q && !searchText(p).includes(F.q)) return false;
 
     // ფერი და ზომა ერთად — უნდა არსებობდეს ზუსტად ასეთი კომბინაცია
     if (F.colors.length && wantSizes.length) {
@@ -196,8 +196,9 @@ function render() {
     // თუ ფილტრში ფერია არჩეული — სწორედ იმ ფერის ფოტო ვაჩვენოთ
     const picked = F.colors.find(c => colors.includes(c)) || colors[0] || null;
     const photos = photosOf(p, picked);
+    const label = publicName(p, picked);
     const img = photos.length
-      ? `<img src="${esc(photoUrl(photos[0]))}" alt="${esc(p.name)}" loading="lazy">`
+      ? `<img src="${esc(photoUrl(photos[0]))}" alt="${esc(label)}" loading="lazy">`
       : `<div class="ph">👟</div>`;
     const dots = photos.length > 1
       ? `<div class="dots">${photos.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : "";
@@ -213,7 +214,7 @@ function render() {
     return `<article class="card">
       <div class="card-img" data-open="${esc(p.id)}" data-color="${esc(picked || "")}">${img}${tag}${dots}</div>
       <div class="card-body">
-        <div class="card-title">${esc(p.name)}</div>
+        <div class="card-title code">${esc(label)}</div>
         <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizeList(sizes) : ""}</div>
         ${dotsColors}
         <div class="price">${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}</div>
@@ -240,6 +241,8 @@ function render() {
     if (ph.length) {
       imgBox.querySelector("img")?.setAttribute("src", photoUrl(ph[0]));
     }
+    const title = card.querySelector(".card-title");
+    if (title) title.textContent = publicName(p, c);   // კოდიც იცვლება ფერთან ერთად
     card.querySelectorAll("[data-cardcolor]").forEach(x => x.classList.remove("on"));
     el.classList.add("on");
   });
@@ -264,7 +267,7 @@ function openProduct(id, preferColor) {
         <div class="thumbs" id="thumbs"></div>
       </div>
       <div class="detail-info">
-        <h2>${esc(p.name)}</h2>
+        <h2 id="pTitle" class="code">${esc(publicName(p, start))}</h2>
         <div class="card-meta" style="margin-bottom:10px">${esc(p.style || "")}</div>
         <div class="price" style="font-size:24px;margin-bottom:14px">
           ${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}
@@ -309,7 +312,7 @@ function openProduct(id, preferColor) {
     if (photoIx >= photos.length) photoIx = 0;
     const big = box.querySelector("#bigPhoto");
     big.innerHTML = photos.length
-      ? `<img src="${esc(photoUrl(photos[photoIx]))}" alt="${esc(p.name)}">`
+      ? `<img src="${esc(photoUrl(photos[photoIx]))}" alt="${esc(publicName(p, color))}">`
       : `<div class="ph" style="height:100%;display:grid;place-items:center;font-size:54px;opacity:.4">👟</div>`;
     box.querySelector("#thumbs").innerHTML = photos.map((ph, i) =>
       `<button class="thumb ${i === photoIx ? "on" : ""}" data-ix="${i}">
@@ -349,11 +352,10 @@ function openProduct(id, preferColor) {
     const note = box.querySelector("#sizeNote");
     const cn = box.querySelector("#colorName");
     if (cn) cn.textContent = color ? "არჩეული: " + color : "";
+    const title = box.querySelector("#pTitle");
+    if (title) title.textContent = publicName(p, color);
     const code = box.querySelector("#codeName");
-    if (code) {
-      const v = color ? codeOf(p, color) : "";
-      code.textContent = v ? "კოდი: " + v : "";
-    }
+    if (code) code.textContent = "";
     // ტერფის სიგრძე არჩეულ ზომაზე
     const fit = box.querySelector("#fitNote");
     if (fit) {
@@ -416,8 +418,8 @@ function openProduct(id, preferColor) {
     const key = `${p.id}|${size || ""}|${c}`;
     const found = CART.find(i => i.key === key);
     if (found) found.qty = found.qty + qty;
-    else CART.push({ key, id: p.id, name: p.name, price: p.price, photo: photosOf(p, c)[0] || "",
-                     size: size || "", color: c, qty, code: codeOf(p, c) });
+    else CART.push({ key, id: p.id, name: p.name, label: publicName(p, c), price: p.price,
+                     photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty, code: codeOf(p, c) });
     saveCart();
     return true;
   }
@@ -510,7 +512,7 @@ function openCart() {
       <div class="cart-row">
         ${i.photo ? `<img src="${esc(photoUrl(i.photo))}" alt="">` : `<div class="ph">👟</div>`}
         <div class="g">
-          <div style="font-weight:600">${esc(i.name)}</div>
+          <div style="font-weight:600" class="code">${esc(i.label || i.code || i.name)}</div>
           <div class="card-meta">${i.size ? "ზომა " + esc(i.size) : ""}${i.color ? " · " + esc(i.color) : ""}</div>
           <div class="price" style="font-size:15px">${money(i.price)}</div>
         </div>

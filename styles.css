@@ -565,3 +565,9 @@ tr:last-child td { border-bottom: none; }
   .buy-bar { flex-direction: column; }
   .buy-bar .btn { width: 100%; }
 }
+
+/* კოდი დასახელების ადგილას — მყიდველის მხარეს */
+.card-title.code, h2.code {
+  letter-spacing: .4px;
+  font-variant-numeric: tabular-nums;
+}
