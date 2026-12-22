@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 
@@ -43,6 +43,16 @@
         <b>ფილტრი</b>
         <button class="sheet-x" id="sheetClose">✕</button>
       </div>
+      <div class="filter-group" id="footGroup" hidden>
+        <h4>📏 ტერფის სიგრძე</h4>
+        <div class="foot-row">
+          <input type="number" id="footInput" step="0.1" min="8" max="30" placeholder="17.5">
+          <span>სმ</span>
+          <button class="linkbtn" id="footClear" hidden>მოხსნა</button>
+        </div>
+        <div class="note" id="footNote">გაზომე ბავშვის ტერფი და ჩაწერე — ვაჩვენებთ, რომელი მოდელი მოერგება.</div>
+      </div>
+
       <div class="filter-group">
         <h4>ზომა</h4>
         <div class="chips" id="fSizes"></div>
@@ -96,8 +106,8 @@
 <div id="modals"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=19"></script>
-<script src="db.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="db.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

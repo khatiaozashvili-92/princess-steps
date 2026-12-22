@@ -2,7 +2,7 @@
 
 let PRODUCTS = [];
 let CART = loadCart();
-const F = { sizes: [], colors: [], styles: [], q: "", sort: "new" };
+const F = { sizes: [], colors: [], styles: [], foot: null, q: "", sort: "new" };
 
 // ---------- კალათა (ბრაუზერში ინახება) ----------
 function loadCart() {
@@ -60,6 +60,9 @@ function buildFilters() {
 
   group("fStyles", styleNames.map(s =>
     `<button class="chip ${F.styles.includes(s) ? "on" : ""}" data-k="styles" data-v="${esc(s)}">${esc(s)}</button>`).join(""));
+
+  // ტერფის ფილტრი ჩანს მხოლოდ მაშინ, თუ სიგრძეები მითითებულია
+  document.getElementById("footGroup").hidden = !PRODUCTS.some(hasSizeChart);
 }
 
 // ---------- რამდენი სურათი ერთ რიგში (1 / 3 / 5) ----------
@@ -97,9 +100,20 @@ function wireViewSwitch() {
   });
 }
 
+// ტერფის ფილტრის მინიშნება
+function paintFootUI() {
+  const note = document.getElementById("footNote");
+  const clr = document.getElementById("footClear");
+  if (!note) return;
+  clr.hidden = !F.foot;
+  note.textContent = F.foot
+    ? `ვეძებთ მოდელებს, რომლებიც ${footText(F.foot)} ტერფს მოერგება.`
+    : "გაზომე ბავშვის ტერფი და ჩაწერე — ვაჩვენებთ, რომელი მოდელი მოერგება.";
+}
+
 // ---------- ფილტრის ფურცელი ტელეფონზე ----------
 function activeFilterCount() {
-  return F.sizes.length + F.colors.length + F.styles.length;
+  return F.sizes.length + F.colors.length + F.styles.length + (F.foot ? 1 : 0);
 }
 function paintFilterCount() {
   const el = document.getElementById("filterCount");
@@ -134,10 +148,30 @@ function wireFilters() {
   });
 
   document.getElementById("clearFilters").onclick = () => {
-    F.sizes = []; F.colors = []; F.styles = [];
+    F.sizes = []; F.colors = []; F.styles = []; F.foot = null;
+    document.getElementById("footInput").value = "";
+    paintFootUI();
     document.querySelectorAll(".sidebar .on").forEach(e => e.classList.remove("on"));
     paintFilterCount();
     render();
+  };
+
+  // --- ტერფის სიგრძე ---
+  const footIn = document.getElementById("footInput");
+  let ft = null;
+  footIn.oninput = () => {
+    clearTimeout(ft);
+    ft = setTimeout(() => {
+      const v = Number(footIn.value);
+      F.foot = (v >= 8 && v <= 30) ? v : null;
+      paintFootUI();
+      paintFilterCount();
+      render();
+    }, 350);
+  };
+  document.getElementById("footClear").onclick = () => {
+    footIn.value = ""; F.foot = null;
+    paintFootUI(); paintFilterCount(); render();
   };
 
   document.getElementById("search").oninput = e => { F.q = e.target.value.trim().toLowerCase(); render(); };
@@ -174,6 +208,7 @@ function visible() {
   let out = PRODUCTS.filter(p => {
     if (F.styles.length && !F.styles.includes(p.style)) return false;
     if (F.q && !searchText(p).includes(F.q)) return false;
+    if (F.foot && !sizeForFoot(p, F.foot)) return false;   // ტერფის სიგრძე
 
     // ფერი და ზომა ერთად — უნდა არსებობდეს ზუსტად ასეთი კომბინაცია
     if (F.colors.length && wantSizes.length) {
@@ -199,7 +234,8 @@ function pickColor(p, colors) {
   const list = colors && colors.length ? colors : colorsInStock(p);
   if (!list.length) return null;
   const wantSizes = F.sizes.map(Number);
-  const fits = c => !wantSizes.length || sizesInStock(p, c).some(s => wantSizes.includes(s));
+  const fits = c => (!wantSizes.length || sizesInStock(p, c).some(s => wantSizes.includes(s)))
+                 && (!F.foot || !!sizeForFoot(p, F.foot, c));
 
   const byFilter = F.colors.find(c => list.includes(c));
   if (byFilter && fits(byFilter)) return byFilter;
@@ -250,6 +286,8 @@ function render() {
       <div class="card-body">
         <div class="card-title code">${labelHtml(p, picked)}</div>
         <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizeList(sizes) : ""}</div>
+        ${F.foot && sizeForFoot(p, F.foot, picked)
+          ? `<div class="fit-hint">შენთვის: ზომა <b>${sizeForFoot(p, F.foot, picked).size}</b></div>` : ""}
         ${dotsColors}
         <div class="price">${strikePrice(p) ? `<s>${money(strikePrice(p))}</s>` : ""}${money(finalPrice(p))}</div>
         <button class="btn sm wide" data-open="${esc(p.id)}" data-color="${esc(picked || "")}"
@@ -291,7 +329,8 @@ function openProduct(id, preferColor) {
   // ფერი, რომელზეც კატალოგში იდგა — ოღონდ თუ ფილტრში ზომაა არჩეული,
   // ის ფერი ავიღოთ, რომელსაც ეს ზომა მართლა აქვს
   const wantSizes = F.sizes.map(Number);
-  const fits = c => !wantSizes.length || sizesInStock(p, c).some(s => wantSizes.includes(s));
+  const fits = c => (!wantSizes.length || sizesInStock(p, c).some(s => wantSizes.includes(s)))
+                 && (!F.foot || !!sizeForFoot(p, F.foot, c));
   let start = (preferColor && colors.includes(preferColor)) ? preferColor : null;
   if (!start || !fits(start)) {
     start = (F.colors.find(c => colors.includes(c) && fits(c)))
@@ -300,10 +339,16 @@ function openProduct(id, preferColor) {
          || (colors.length === 1 ? colors[0] : null);
   }
   let photoIx = 0, size = null, color = start, qty = 1;
-  // ფილტრში არჩეული ზომა მაშინვე მოინიშნოს
-  if (wantSizes.length && start) {
-    const hit = sizesInStock(p, start).find(s => wantSizes.includes(s));
-    if (hit) size = String(hit);
+  // ფილტრში არჩეული ზომა (ან ტერფზე მორგებული) მაშინვე მოინიშნოს
+  if (start) {
+    if (wantSizes.length) {
+      const hit = sizesInStock(p, start).find(s => wantSizes.includes(s));
+      if (hit) size = String(hit);
+    }
+    if (!size && F.foot) {
+      const m = sizeForFoot(p, F.foot, start);
+      if (m) size = String(m.size);
+    }
   }
   const photosNow = () => photosOf(p, color);
 

@@ -142,6 +142,24 @@ function footText(cm) {
   return `${num1(cm)} სმ`;
 }
 
+// რამდენად დიდი ფეხსაცმელი მივიჩნიოთ „მორგებულად" — ტერფზე 1 სმ-მდე მეტი
+const FOOT_TOLERANCE = 1.0;
+// რომელი ზომა უხდება ამ ტერფს (მარაგში არსებულიდან ყველაზე ახლო)
+function sizeForFoot(p, cm, color) {
+  const want = Number(cm);
+  if (!want || !hasSizeChart(p)) return null;
+  let best = null;
+  sizesInStock(p, color).forEach(s => {
+    const len = sizeCm(p, s);
+    if (!len) return;
+    // ზომა არ უნდა იყოს ტერფზე პატარა, და ზედმეტად დიდიც არ გამოდგება
+    if (len + 0.05 >= want && len <= want + FOOT_TOLERANCE) {
+      if (!best || len < best.len) best = { size: s, len };
+    }
+  });
+  return best;
+}
+
 // ===== კოდი (არტიკული) ფერების მიხედვით =====
 function codesOf(p) {
   const m = p?.codes;
