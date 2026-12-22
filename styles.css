@@ -27,10 +27,22 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: "Noto Sans Georgian", "Segoe UI", system-ui, sans-serif;
-  background: var(--bg);
   color: var(--ink);
   font-size: 15px;
   line-height: 1.55;
+  min-height: 100vh;
+  /* პასტელური ცისარტყელა — რბილი, თვალს არ ღლის */
+  background: linear-gradient(140deg,
+    #FCE7F1 0%,    /* ვარდისფერი */
+    #FDEDE2 17%,   /* ატმისფერი  */
+    #FBF5DF 34%,   /* ყვითელი    */
+    #E8F5EA 51%,   /* მწვანე     */
+    #E2F0FA 68%,   /* ცისფერი    */
+    #EDE6FB 85%,   /* იისფერი    */
+    #FBE7F2 100%   /* ისევ ვარდისფერი */
+  );
+  background-attachment: fixed;
+  background-size: cover;
 }
 
 img { max-width: 100%; display: block; }
@@ -43,8 +55,8 @@ a { color: var(--pink); }
 /* ---------- ზედა ზოლი ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(252,235,242,.94);
-  backdrop-filter: blur(8px);
+  background: rgba(255,255,255,.72);
+  backdrop-filter: blur(14px) saturate(1.2);
   border-bottom: 1px solid var(--line);
 }
 .topbar-in {
@@ -76,7 +88,9 @@ a { color: var(--pink); }
 
 /* ---------- ჰერო ---------- */
 .hero {
-  background: linear-gradient(135deg, #F7D3E2, #FBE6EF 55%, #EADCFA);
+  background: linear-gradient(120deg,
+    #F9D6E7 0%, #FBE2D2 20%, #FAF2CE 40%,
+    #DCF0E1 60%, #D4E9F8 80%, #E3D7FA 100%);
   border-bottom: 1px solid var(--line);
   padding: 18px 0 16px;
 }
@@ -97,7 +111,8 @@ a { color: var(--pink); }
 .layout { display: flex; gap: 22px; align-items: flex-start; padding: 22px 0 60px; }
 .sidebar {
   width: 250px; flex: none;
-  background: var(--card); border: 1px solid var(--line);
+  background: rgba(255,255,255,.86); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.9);
   border-radius: var(--radius); padding: 16px;
   box-shadow: var(--shadow);
   position: sticky; top: 78px;
@@ -323,7 +338,8 @@ input.search { flex: 1; min-width: 150px; }
 
 /* ---------- ფუტერი ---------- */
 footer {
-  border-top: 1px solid var(--line); background: var(--card);
+  border-top: 1px solid var(--line); background: rgba(255,255,255,.78);
+  backdrop-filter: blur(10px);
   padding: 22px 0; color: var(--ink-soft); font-size: 13.5px;
 }
 .footer-row { display: flex; align-items: center; gap: 12px; }
