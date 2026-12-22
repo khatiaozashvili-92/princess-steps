@@ -2,6 +2,8 @@
 
 const MAX_PHOTOS = 6;
 const ORDER_STATUS = ["ახალი", "დადასტურებული", "გაგზავნილი", "დასრულებული", "გაუქმებული"];
+// ამ სტატუსებზე ითვლება, რომ ნივთი გაიყიდა — მარაგი უნდა შემცირდეს
+const SOLD_STATUS = ["დადასტურებული", "გაგზავნილი", "დასრულებული"];
 let TAB = "products";
 
 // ---------- გაშვება ----------
@@ -594,7 +596,7 @@ async function listOrders() {
     ${fresh ? `<div class="msg good">ახალი შეკვეთა: <b>${fresh}</b></div>` : ""}
     <div class="table-wrap"><table>
     <thead><tr><th>#</th><th>თარიღი</th><th>მყიდველი</th><th>ტელეფონი</th>
-      <th>მისამართი</th><th>პროდუქტი</th><th>ჯამი</th><th>სტატუსი</th></tr></thead>
+      <th>მისამართი</th><th>პროდუქტი</th><th>ჯამი</th><th>სტატუსი</th><th>მარაგი</th></tr></thead>
     <tbody>${data.map(o => `<tr>
       <td>${o.id}</td>
       <td>${fmtDate(o.created_at)}</td>
@@ -608,13 +610,80 @@ async function listOrders() {
       <td><b>${money(o.total)}</b></td>
       <td><select data-st="${o.id}" class="sort" style="padding:5px 8px">
         ${ORDER_STATUS.map(s => `<option ${o.status === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
-      </select></td></tr>`).join("")}</tbody></table></div>`;
+      </select></td>
+      <td>${o.stock_applied
+            ? `<span style="color:var(--ok)" title="ამ შეკვეთაზე მარაგი ჩამოჭრილია">✓ ჩამოჭრილია</span>`
+            : `<span class="note">—</span>`}</td></tr>`).join("")}</tbody></table></div>`;
 
   body.querySelectorAll("[data-st]").forEach(sel => sel.onchange = async () => {
-    const { error } = await sb.from("orders").update({ status: sel.value }).eq("id", sel.dataset.st);
-    if (error) alert("ვერ შეიცვალა: " + error.message);
-    else listOrders();
+    const o = data.find(x => String(x.id) === String(sel.dataset.st));
+    const next = sel.value;
+    const applied = o.stock_applied === true;
+    const shouldApply = SOLD_STATUS.includes(next);
+
+    // -1 = ჩამოჭრა, +1 = მარაგში დაბრუნება, 0 = მარაგს არაფერი
+    const sign = (shouldApply && !applied) ? -1 : (!shouldApply && applied) ? 1 : 0;
+
+    if (sign !== 0) {
+      const lines = (o.items || []).map(i =>
+        `• ${i.code || i.name}${i.color ? " · " + i.color : ""}${i.size ? " · ზომა " + i.size : ""} — ${i.qty} ცალი`
+      ).join("\n");
+      const q = sign === -1
+        ? `მარაგიდან ჩამოიჭრება:\n\n${lines}\n\nგავაგრძელო?`
+        : `მარაგში დაბრუნდება:\n\n${lines}\n\nგავაგრძელო?`;
+      if (!confirm(q)) { sel.value = o.status; return; }
+    }
+
+    sel.disabled = true;
+    const warnings = sign !== 0 ? await applyStock(o, sign) : [];
+    const { error } = await sb.from("orders")
+      .update({ status: next, stock_applied: sign === -1 ? true : sign === 1 ? false : applied })
+      .eq("id", o.id);
+    if (error) alert("სტატუსი ვერ შეიცვალა: " + error.message);
+    else if (warnings.length) alert("ყურადღება:\n\n" + warnings.join("\n"));
+    listOrders();
   });
+}
+
+// მარაგის შეცვლა შეკვეთის მიხედვით: sign -1 ჩამოჭრა, +1 დაბრუნება
+async function applyStock(order, sign) {
+  const warnings = [];
+  const byProduct = {};
+  (order.items || []).forEach(i => {
+    if (!i || !i.id) return;
+    (byProduct[i.id] = byProduct[i.id] || []).push(i);
+  });
+
+  for (const [pid, items] of Object.entries(byProduct)) {
+    const { data: rows, error } = await sb.from("products")
+      .select("id,name,variants").eq("id", pid).limit(1);
+    if (error || !rows || !rows.length) {
+      warnings.push(`პროდუქტი ვეღარ ვიპოვე (შესაძლოა წაშლილია) — მარაგი ხელით შეამოწმე.`);
+      continue;
+    }
+    const p = rows[0];
+    const variants = (p.variants || []).map(v => ({ ...v }));
+
+    items.forEach(i => {
+      const v = variants.find(v => v.color === i.color && Number(v.size) === Number(i.size));
+      if (!v) {
+        warnings.push(`„${p.name}" — ${i.color} ზომა ${i.size} მარაგში არ არის აღწერილი, ვერ შევცვალე.`);
+        return;
+      }
+      const before = Number(v.qty) || 0;
+      const want = before + sign * (Number(i.qty) || 0);
+      v.qty = Math.max(0, want);
+      if (want < 0) {
+        warnings.push(`„${p.name}" — ${i.color} ზომა ${i.size}: მარაგში ${before} იყო, შეკვეთაში ${i.qty}. ნულზე დავაყენე.`);
+      }
+    });
+
+    const { error: upErr } = await sb.from("products")
+      .update({ variants, in_stock: variants.some(v => (Number(v.qty) || 0) > 0) })
+      .eq("id", pid);
+    if (upErr) warnings.push(`„${p.name}" — მარაგი ვერ შევინახე: ${upErr.message}`);
+  }
+  return warnings;
 }
 
 // ---------- ფოტოს მოჭრა ატვირთვამდე ----------
