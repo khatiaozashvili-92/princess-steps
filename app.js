@@ -2,6 +2,7 @@
 
 let PRODUCTS = [];
 let CART = loadCart();
+const CARD_COLOR = {};   // ბარათზე ხელით არჩეული ფერი
 const F = { sizes: [], colors: [], styles: [], foot: null, q: "", sort: "new" };
 
 // ---------- კალათა (ბრაუზერში ინახება) ----------
@@ -149,6 +150,7 @@ function wireFilters() {
 
   document.getElementById("clearFilters").onclick = () => {
     F.sizes = []; F.colors = []; F.styles = []; F.foot = null;
+    Object.keys(CARD_COLOR).forEach(k => delete CARD_COLOR[k]);
     document.getElementById("footInput").value = "";
     paintFootUI();
     document.querySelectorAll(".sidebar .on").forEach(e => e.classList.remove("on"));
@@ -259,11 +261,14 @@ function render() {
 
   grid.innerHTML = list.map(p => {
     const inStock = productInStock(p);
-    const sizes = sizesInStock(p);
     const colors = colorsInStock(p);
     // თუ ფილტრში ფერია არჩეული — სწორედ იმ ფერის ფოტო ვაჩვენოთ;
     // თუ ზომაა არჩეული — ფერი, რომელსაც ეს ზომა მართლა აქვს
-    const picked = pickColor(p, colors);
+    const own = CARD_COLOR[p.id];
+    const picked = (own && colors.includes(own)) ? own : pickColor(p, colors);
+    // ფერი თუ არჩეულია (ფილტრში ან ბარათზე) — მხოლოდ იმ ფერის ზომები ჩანს
+    const colorChosen = !!own || F.colors.some(c => colors.includes(c));
+    const sizes = colorChosen ? sizesInStock(p, picked) : sizesInStock(p);
     const photos = photosOf(p, picked);
     const label = publicName(p, picked);
     const img = photos.length
@@ -303,20 +308,8 @@ function render() {
   grid.querySelectorAll("[data-cardcolor]").forEach(el => el.onclick = e => {
     e.stopPropagation();
     const [id, c] = el.dataset.cardcolor.split("|");
-    const p = PRODUCTS.find(x => String(x.id) === String(id));
-    const card = el.closest(".card");
-    const ph = photosOf(p, c);
-    const imgBox = card.querySelector(".card-img");
-    imgBox.dataset.color = c;
-    const btn = card.querySelector(".btn[data-open]");
-    if (btn) btn.dataset.color = c;
-    if (ph.length) {
-      imgBox.querySelector("img")?.setAttribute("src", photoUrl(ph[0]));
-    }
-    const title = card.querySelector(".card-title");
-    if (title) title.innerHTML = labelHtml(p, c);   // კოდიც იცვლება ფერთან ერთად
-    card.querySelectorAll("[data-cardcolor]").forEach(x => x.classList.remove("on"));
-    el.classList.add("on");
+    CARD_COLOR[id] = (CARD_COLOR[id] === c) ? null : c;   // ხელახლა დაჭერა — მოხსნა
+    render();   // ფოტო, კოდი და ზომებიც იმ ფერისა გახდება
   });
 }
 
