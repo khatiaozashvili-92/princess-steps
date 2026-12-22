@@ -451,13 +451,17 @@ function openProduct(id, preferColor) {
         : "";
     }
     if (!note) return;
-    if (size && hasStockData(p)) {
-      const left = maxQty();
-      note.textContent = left > 0
-        ? (left <= 3 ? `დარჩა სულ ${left} ცალი` : `მარაგშია`)
+    // რაოდენობაზე არაფერს ვწერთ — მხოლოდ მაშინ, თუ ეს ზომა აღარ არის ხელმისაწვდომი
+    if (size && hasStockData(p) && maxQty() <= 0) {
+      const c = color || colors[0] || "";
+      note.textContent = inCart(p.id, size, c) > 0
+        ? "ეს ზომა უკვე კალათაშია"
         : "ეს ზომა ამოიწურა";
-      note.style.color = left > 0 && left <= 3 ? "var(--warn)" : "";
-    } else note.textContent = "";
+      note.style.color = "var(--warn)";
+    } else {
+      note.textContent = "";
+      note.style.color = "";
+    }
     const m = maxQty();
     if (qty > m && m > 0) qty = m;
     box.querySelector("#qVal").textContent = qty;
