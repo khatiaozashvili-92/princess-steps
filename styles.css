@@ -2,6 +2,8 @@
 
 :root {
   --pink:        #E4607F;
+  --violet:      #7B3FE4;
+  --violet-dark: #6429CC;
   --pink-soft:   #FBE4EA;
   --pink-line:   #F3C6D2;
   --gold:        #C9A14A;
@@ -155,6 +157,7 @@ input.search { flex: 1; min-width: 150px; }
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 .grid[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+.grid[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid[data-cols="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 /* ერთ სვეტზე ბარათი გვერდულად ეწყობა, რომ ფოტო არ გაიბეროს */
@@ -195,14 +198,14 @@ input.search { flex: 1; min-width: 150px; }
 }
 .mini-colors i:hover { transform: scale(1.15); }
 .mini-colors i.on { box-shadow: 0 0 0 2px var(--pink); border-color: #fff; }
-.price { font-size: 17px; font-weight: 700; color: var(--pink); }
+.price { font-size: 17px; font-weight: 700; color: var(--violet); letter-spacing: .2px; }
 .price s { font-size: 13px; color: var(--ink-soft); font-weight: 400; margin-right: 6px; }
 
 .btn {
   border: none; border-radius: 12px; padding: 10px 16px;
-  background: var(--pink); color: #fff; font-weight: 600;
+  background: var(--violet); color: #fff; font-weight: 600;
 }
-.btn:hover { filter: brightness(1.06); }
+.btn:hover { background: var(--violet-dark); }
 .btn:disabled { background: #D9CDD1; cursor: not-allowed; }
 .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .btn.ghost:hover { border-color: var(--pink-line); }
@@ -542,7 +545,7 @@ tr:last-child td { border-bottom: none; }
   input.search { min-width: 120px; }
 
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .grid[data-cols="3"], .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid[data-cols="2"], .grid[data-cols="3"], .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid[data-cols="1"] .card-img { width: 38%; }
   .logo span { display: none; }
 
@@ -561,13 +564,30 @@ tr:last-child td { border-bottom: none; }
 }
 
 @media (max-width: 420px) {
-  .grid[data-cols="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .buy-bar { flex-direction: column; }
   .buy-bar .btn { width: 100%; }
 }
 
 /* კოდი დასახელების ადგილას — მყიდველის მხარეს */
 .card-title.code, h2.code {
-  letter-spacing: .4px;
+  letter-spacing: .3px;
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
+.card-title.code .k, h2.code .k {
+  color: var(--ink-soft); font-weight: 400;
+  font-size: .82em; letter-spacing: 0; margin-left: 3px;
+}
+
+/* პროდუქტების გადათრევით გადალაგება */
+tr.prow { cursor: grab; }
+tr.prow:active { cursor: grabbing; }
+.grip {
+  display: block; text-align: center; font-size: 17px;
+  color: var(--ink-soft); line-height: 1; margin-bottom: 6px;
+  cursor: grab; user-select: none;
+}
+.grip:hover { color: var(--violet); }
+tr.row-dragging td { opacity: .45; }
+tr.drop-above td { box-shadow: inset 0 3px 0 var(--violet); }
+tr.drop-below td { box-shadow: inset 0 -3px 0 var(--violet); }

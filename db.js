@@ -159,6 +159,16 @@ function publicName(p, color) {
   const any = Object.values(codesOf(p)).map(v => String(v || "").trim()).find(Boolean);
   return any || p?.style || "მოდელი";
 }
+// აქვს თუ არა ამ პროდუქტს კოდი (თუ არა — publicName სტილს აბრუნებს)
+function hasCode(p) {
+  return Object.values(codesOf(p)).some(v => String(v || "").trim());
+}
+// სათაური ბარათზე: „კოდი 104" — რომ ფასად არ აგერიოს
+function labelHtml(p, color) {
+  const txt = esc(publicName(p, color));
+  return hasCode(p) ? `<span class="k">კოდი</span> ${txt}` : txt;
+}
+
 // ძებნა — კოდით და სტილით (დასახელება მყიდველს არ ეჩვენება)
 function searchText(p) {
   return (Object.values(codesOf(p)).join(" ") + " " + (p?.style || "")).toLowerCase();

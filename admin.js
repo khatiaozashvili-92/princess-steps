@@ -101,6 +101,7 @@ async function listProducts() {
         </td>`;
       const move = `
         <td rowspan="${n}" class="tcell-move">
+          <span class="grip" title="ჩაავლე და გადაიტანე სადაც გინდა">⠿</span>
           <button class="mv" data-top="${esc(p.id)}" title="პირველზე ამოწევა"
             ${pIx === 0 ? "disabled" : ""}>⤒</button>
           <button class="mv" data-up="${esc(p.id)}" title="ზემოთ"
@@ -127,7 +128,8 @@ async function listProducts() {
           : (!Object.keys(photosByColor(p)).length && shared
               ? `<span class="note" title="ფოტოები ჯერ ფერებზე არ არის გადანაწილებული — ყველა ერთადაა">${shared} ერთად</span>`
               : `<span class="note" title="ამ ფერს ფოტო არ აქვს">0</span>`);
-        return `<tr class="${ix === 0 ? "prow" : ""}">
+        return `<tr class="${ix === 0 ? "prow" : ""}" data-pid="${esc(p.id)}"
+                 ${ix === 0 ? 'draggable="true"' : ""}>
           ${ix === 0 ? move + head : ""}
           <td class="tcell-color">${c
             ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}
@@ -166,6 +168,47 @@ async function listProducts() {
   body.querySelectorAll("[data-up]").forEach(b => b.onclick = () => moveTo(b.dataset.up, "up"));
   body.querySelectorAll("[data-down]").forEach(b => b.onclick = () => moveTo(b.dataset.down, "down"));
   body.querySelectorAll("[data-top]").forEach(b => b.onclick = () => moveTo(b.dataset.top, "top"));
+
+  // --- გადათრევით გადალაგება ---
+  let dragId = null;
+  const rowsOf = pid => [...body.querySelectorAll(`tr[data-pid="${CSS.escape(pid)}"]`)];
+  const clearMarks = () => body.querySelectorAll(".drop-above, .drop-below, .row-dragging")
+    .forEach(r => r.classList.remove("drop-above", "drop-below", "row-dragging"));
+
+  body.querySelectorAll("tr.prow").forEach(tr => {
+    tr.addEventListener("dragstart", e => {
+      dragId = tr.dataset.pid;
+      rowsOf(dragId).forEach(r => r.classList.add("row-dragging"));
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", dragId); } catch {}
+    });
+    tr.addEventListener("dragend", () => { clearMarks(); dragId = null; });
+
+    tr.addEventListener("dragover", e => {
+      if (!dragId || tr.dataset.pid === dragId) return;
+      e.preventDefault();
+      const box = tr.getBoundingClientRect();
+      const below = (e.clientY - box.top) > box.height / 2;
+      body.querySelectorAll(".drop-above, .drop-below")
+        .forEach(r => r.classList.remove("drop-above", "drop-below"));
+      tr.classList.add(below ? "drop-below" : "drop-above");
+    });
+
+    tr.addEventListener("drop", async e => {
+      e.preventDefault();
+      if (!dragId || tr.dataset.pid === dragId) { clearMarks(); return; }
+      const box = tr.getBoundingClientRect();
+      const below = (e.clientY - box.top) > box.height / 2;
+      const list = data.slice();
+      const from = list.findIndex(x => String(x.id) === String(dragId));
+      const [item] = list.splice(from, 1);
+      let to = list.findIndex(x => String(x.id) === String(tr.dataset.pid));
+      if (below) to += 1;
+      list.splice(to, 0, item);
+      clearMarks(); dragId = null;
+      await saveOrder(list, body);
+    });
+  });
 }
 
 // ახალი რიგითობა ბაზაში: პირველს ყველაზე დიდი რიცხვი

@@ -66,17 +66,35 @@ function buildFilters() {
 function wireViewSwitch() {
   const grid = document.getElementById("grid");
   const sw = document.getElementById("viewSwitch");
-  let cols = "3";
-  try { cols = localStorage.getItem("ps_cols") || "3"; } catch {}
-  if (!["1", "3", "5"].includes(cols)) cols = "3";
+  // ტელეფონზე 3 და 5 ვიწროა — იქ მხოლოდ 1 და 2 გვთავაზობს
+  const options = () => window.innerWidth <= 860 ? ["1", "2"] : ["1", "3", "5"];
 
   const apply = v => {
     grid.dataset.cols = v;
     sw.querySelectorAll("[data-cols]").forEach(b => b.classList.toggle("on", b.dataset.cols === v));
     try { localStorage.setItem("ps_cols", v); } catch {}
   };
-  apply(cols);
-  sw.querySelectorAll("[data-cols]").forEach(b => b.onclick = () => apply(b.dataset.cols));
+
+  const build = () => {
+    const opts = options();
+    let cur = "";
+    try { cur = localStorage.getItem("ps_cols") || ""; } catch {}
+    if (!opts.includes(cur)) cur = opts.includes("2") ? "2" : "3";   // ნაგულისხმევი
+    sw.innerHTML = opts.map(v => `<button data-cols="${v}">${v}</button>`).join("");
+    sw.querySelectorAll("[data-cols]").forEach(b => b.onclick = () => apply(b.dataset.cols));
+    apply(cur);
+  };
+  build();
+
+  let last = window.innerWidth <= 860;
+  let t = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const now = window.innerWidth <= 860;
+      if (now !== last) { last = now; build(); }   // ეკრანი შეიცვალა — ღილაკებიც
+    }, 200);
+  });
 }
 
 // ---------- ფილტრის ფურცელი ტელეფონზე ----------
@@ -214,7 +232,7 @@ function render() {
     return `<article class="card">
       <div class="card-img" data-open="${esc(p.id)}" data-color="${esc(picked || "")}">${img}${tag}${dots}</div>
       <div class="card-body">
-        <div class="card-title code">${esc(label)}</div>
+        <div class="card-title code">${labelHtml(p, picked)}</div>
         <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizeList(sizes) : ""}</div>
         ${dotsColors}
         <div class="price">${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}</div>
@@ -242,7 +260,7 @@ function render() {
       imgBox.querySelector("img")?.setAttribute("src", photoUrl(ph[0]));
     }
     const title = card.querySelector(".card-title");
-    if (title) title.textContent = publicName(p, c);   // კოდიც იცვლება ფერთან ერთად
+    if (title) title.innerHTML = labelHtml(p, c);   // კოდიც იცვლება ფერთან ერთად
     card.querySelectorAll("[data-cardcolor]").forEach(x => x.classList.remove("on"));
     el.classList.add("on");
   });
@@ -267,7 +285,7 @@ function openProduct(id, preferColor) {
         <div class="thumbs" id="thumbs"></div>
       </div>
       <div class="detail-info">
-        <h2 id="pTitle" class="code">${esc(publicName(p, start))}</h2>
+        <h2 id="pTitle" class="code">${labelHtml(p, start)}</h2>
         <div class="card-meta" style="margin-bottom:10px">${esc(p.style || "")}</div>
         <div class="price" style="font-size:24px;margin-bottom:14px">
           ${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}
@@ -353,7 +371,7 @@ function openProduct(id, preferColor) {
     const cn = box.querySelector("#colorName");
     if (cn) cn.textContent = color ? "არჩეული: " + color : "";
     const title = box.querySelector("#pTitle");
-    if (title) title.textContent = publicName(p, color);
+    if (title) title.innerHTML = labelHtml(p, color);
     const code = box.querySelector("#codeName");
     if (code) code.textContent = "";
     // ტერფის სიგრძე არჩეულ ზომაზე
@@ -512,7 +530,7 @@ function openCart() {
       <div class="cart-row">
         ${i.photo ? `<img src="${esc(photoUrl(i.photo))}" alt="">` : `<div class="ph">👟</div>`}
         <div class="g">
-          <div style="font-weight:600" class="code">${esc(i.label || i.code || i.name)}</div>
+          <div style="font-weight:600" class="code">${i.code ? `<span class="k">კოდი</span> ${esc(i.code)}` : esc(i.label || i.name)}</div>
           <div class="card-meta">${i.size ? "ზომა " + esc(i.size) : ""}${i.color ? " · " + esc(i.color) : ""}</div>
           <div class="price" style="font-size:15px">${money(i.price)}</div>
         </div>
