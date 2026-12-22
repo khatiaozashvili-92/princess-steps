@@ -1,7 +1,8 @@
 /* ===== Princess Steps Georgia — ერთიანი სტილი ===== */
 
 :root {
-  --pink:        #E4607F;
+  --pink:        #7B3FE4;   /* აქცენტი — იისფერი */
+  --violet-soft: #EDE3FD;
   --violet:      #7B3FE4;
   --violet-dark: #6429CC;
   --pink-soft:   #F9DCE6;
@@ -83,7 +84,7 @@ a { color: var(--pink); }
 .hero h1 {
   /* დიდ ეკრანზე ერთ ხაზზე ეტევა; ვიწროზე თავისით გადადის */
   margin: 0 0 6px; letter-spacing: .2px; line-height: 1.35; font-weight: 600;
-  font-size: clamp(16px, 2vw, 25px);
+  font-size: clamp(16px, 2vw, 25px); color: var(--violet-dark);
 }
 .hero h1 span { display: inline; }
 .hero p { margin: 0; color: var(--ink-soft); }
@@ -123,7 +124,7 @@ a { color: var(--pink); }
   border: 2px solid var(--line); padding: 0;
   position: relative;
 }
-.swatch.on { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
+.swatch.on { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
 .swatch.on::after {
   content: "✓"; position: absolute; inset: 0;
   display: grid; place-items: center;
@@ -159,7 +160,7 @@ input.search { flex: 1; min-width: 150px; }
   min-width: 32px;
 }
 .view-switch button.on { background: var(--pink); color: #fff; }
-.view-switch button:hover:not(.on) { background: var(--pink-soft); color: var(--ink); }
+.view-switch button:hover:not(.on) { background: var(--violet-soft); color: var(--ink); }
 
 /* ---------- პროდუქტების ბადე ---------- */
 .grid {
