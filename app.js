@@ -202,6 +202,7 @@ async function load() {
   PRODUCTS = data || [];
   buildFilters();
   render();
+  openFromUrl();   // თუ ლინკში კონკრეტული პროდუქტია
 }
 
 // ---------- გაფილტვრა + დალაგება ----------
@@ -344,6 +345,7 @@ function openProduct(id, preferColor) {
     }
   }
   const photosNow = () => photosOf(p, color);
+  setUrl(p, start);
 
   const box = modal(`
     <div class="detail">
@@ -473,6 +475,7 @@ function openProduct(id, preferColor) {
     color = b.dataset.color;
     qty = 1;
     photoIx = 0;
+    setUrl(p, color);
     paintPhotos();   // ფოტოები ამ ფერისა
     paintSizes();
   });
@@ -771,6 +774,31 @@ function openCheckout() {
   };
 }
 
+// ---------- პირდაპირი ლინკი პროდუქტზე ----------
+// princessteps.com/?p=104  ან  ?code=104  — პროდუქტი მაშინვე იხსნება
+function openFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const id = q.get("p"), code = q.get("code"), col = q.get("c");
+  if (!id && !code) return;
+  const p = id
+    ? PRODUCTS.find(x => String(x.id) === String(id))
+    : PRODUCTS.find(x => Object.values(codesOf(x))
+        .some(v => String(v || "").trim().toLowerCase() === String(code).trim().toLowerCase()));
+  if (p) openProduct(p.id, col || null);
+}
+// გახსნილი პროდუქტის მისამართი — რომ გაზიარება შეიძლებოდეს
+function setUrl(p, color) {
+  try {
+    const q = new URLSearchParams();
+    q.set("p", p.id);
+    if (color) q.set("c", color);
+    history.replaceState(null, "", location.pathname + "?" + q.toString());
+  } catch {}
+}
+function clearUrl() {
+  try { history.replaceState(null, "", location.pathname); } catch {}
+}
+
 // ---------- მოდალის მექანიკა ----------
 function modal(html, narrow) {
   const root = document.getElementById("modals");
@@ -785,6 +813,7 @@ function modal(html, narrow) {
 function closeModal() {
   document.getElementById("modals").innerHTML = "";
   document.body.style.overflow = "";
+  clearUrl();
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
