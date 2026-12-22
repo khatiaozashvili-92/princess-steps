@@ -205,7 +205,8 @@ function finalPrice(p) {
   const d = discountOf(p);
   if (!d) return base;
   const out = d.type === "percent" ? base * (1 - d.value / 100) : base - d.value;
-  return Math.max(0, Math.round(out * 100) / 100);
+  // ფასდაკლებული ფასი მთელ რიცხვამდე: 52.2 → 52, 52.9 → 53
+  return Math.max(0, Math.round(out));
 }
 function hasDiscount(p) {
   return finalPrice(p) < (Number(p?.price) || 0);
