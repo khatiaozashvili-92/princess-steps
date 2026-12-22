@@ -188,9 +188,23 @@ function visible() {
     if (wantSizes.length && !wantSizes.some(s => sizesInStock(p).includes(s))) return false;
     return true;
   });
-  if (F.sort === "asc")  out.sort((a, b) => Number(a.price) - Number(b.price));
-  if (F.sort === "desc") out.sort((a, b) => Number(b.price) - Number(a.price));
+  if (F.sort === "asc")  out.sort((a, b) => finalPrice(a) - finalPrice(b));   // ფასდაკლებული ფასით
+  if (F.sort === "desc") out.sort((a, b) => finalPrice(b) - finalPrice(a));
   return out;
+}
+
+// რომელი ფერი ვაჩვენოთ ნაგულისხმევად:
+// ჯერ ფილტრში არჩეული ფერი, მერე — ფერი, რომელსაც არჩეული ზომა აქვს
+function pickColor(p, colors) {
+  const list = colors && colors.length ? colors : colorsInStock(p);
+  if (!list.length) return null;
+  const wantSizes = F.sizes.map(Number);
+  const fits = c => !wantSizes.length || sizesInStock(p, c).some(s => wantSizes.includes(s));
+
+  const byFilter = F.colors.find(c => list.includes(c));
+  if (byFilter && fits(byFilter)) return byFilter;
+  if (byFilter) return byFilter;              // ფერი უფრო მნიშვნელოვანია, თუ ორივეა არჩეული
+  return list.find(fits) || list[0];
 }
 
 function render() {
@@ -211,8 +225,9 @@ function render() {
     const inStock = productInStock(p);
     const sizes = sizesInStock(p);
     const colors = colorsInStock(p);
-    // თუ ფილტრში ფერია არჩეული — სწორედ იმ ფერის ფოტო ვაჩვენოთ
-    const picked = F.colors.find(c => colors.includes(c)) || colors[0] || null;
+    // თუ ფილტრში ფერია არჩეული — სწორედ იმ ფერის ფოტო ვაჩვენოთ;
+    // თუ ზომაა არჩეული — ფერი, რომელსაც ეს ზომა მართლა აქვს
+    const picked = pickColor(p, colors);
     const photos = photosOf(p, picked);
     const label = publicName(p, picked);
     const img = photos.length
@@ -222,7 +237,8 @@ function render() {
       ? `<div class="dots">${photos.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : "";
     const tag = !inStock
       ? `<span class="pill out">არ არის მარაგში</span>`
-      : (p.old_price ? `<span class="pill">ფასდაკლება</span>` : "");
+      : (hasDiscount(p) ? `<span class="pill sale">${esc(discountBadge(p))}</span>`
+                        : (p.old_price ? `<span class="pill">ფასდაკლება</span>` : ""));
     // ფერზე დაჭერით ფოტოც იცვლება, პროდუქტიც იმ ფერზე იხსნება
     const dotsColors = colors.length
       ? `<div class="mini-colors">${colors.map(c =>
@@ -235,7 +251,7 @@ function render() {
         <div class="card-title code">${labelHtml(p, picked)}</div>
         <div class="card-meta">${esc(p.style || "")}${sizes.length ? " · ზომა " + sizeList(sizes) : ""}</div>
         ${dotsColors}
-        <div class="price">${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}</div>
+        <div class="price">${strikePrice(p) ? `<s>${money(strikePrice(p))}</s>` : ""}${money(finalPrice(p))}</div>
         <button class="btn sm wide" data-open="${esc(p.id)}" data-color="${esc(picked || "")}"
           style="margin-top:auto">ნახვა</button>
       </div>
@@ -272,10 +288,23 @@ function openProduct(id, preferColor) {
   if (!p) return;
   const colors = colorsInStock(p);
   const available = productInStock(p);
-  // ფერი, რომელზეც კატალოგში იდგა (ან ფილტრში არჩეული) — მაშინვე არჩეული იყოს
-  const start = (preferColor && colors.includes(preferColor)) ? preferColor
-              : (F.colors.find(c => colors.includes(c)) || (colors.length === 1 ? colors[0] : null));
+  // ფერი, რომელზეც კატალოგში იდგა — ოღონდ თუ ფილტრში ზომაა არჩეული,
+  // ის ფერი ავიღოთ, რომელსაც ეს ზომა მართლა აქვს
+  const wantSizes = F.sizes.map(Number);
+  const fits = c => !wantSizes.length || sizesInStock(p, c).some(s => wantSizes.includes(s));
+  let start = (preferColor && colors.includes(preferColor)) ? preferColor : null;
+  if (!start || !fits(start)) {
+    start = (F.colors.find(c => colors.includes(c) && fits(c)))
+         || colors.find(fits)
+         || start
+         || (colors.length === 1 ? colors[0] : null);
+  }
   let photoIx = 0, size = null, color = start, qty = 1;
+  // ფილტრში არჩეული ზომა მაშინვე მოინიშნოს
+  if (wantSizes.length && start) {
+    const hit = sizesInStock(p, start).find(s => wantSizes.includes(s));
+    if (hit) size = String(hit);
+  }
   const photosNow = () => photosOf(p, color);
 
   const box = modal(`
@@ -288,7 +317,8 @@ function openProduct(id, preferColor) {
         <h2 id="pTitle" class="code">${labelHtml(p, start)}</h2>
         <div class="card-meta" style="margin-bottom:10px">${esc(p.style || "")}</div>
         <div class="price" style="font-size:24px;margin-bottom:14px">
-          ${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}${money(p.price)}
+          ${strikePrice(p) ? `<s>${money(strikePrice(p))}</s>` : ""}${money(finalPrice(p))}
+          ${hasDiscount(p) ? `<span class="sale-tag">${esc(discountBadge(p))}</span>` : ""}
         </div>
         ${p.description ? `<p style="white-space:pre-wrap">${esc(p.description)}</p>` : ""}
 
@@ -436,7 +466,7 @@ function openProduct(id, preferColor) {
     const key = `${p.id}|${size || ""}|${c}`;
     const found = CART.find(i => i.key === key);
     if (found) found.qty = found.qty + qty;
-    else CART.push({ key, id: p.id, name: p.name, label: publicName(p, c), price: p.price,
+    else CART.push({ key, id: p.id, name: p.name, label: publicName(p, c), price: finalPrice(p),
                      photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty, code: codeOf(p, c) });
     saveCart();
     return true;
@@ -467,6 +497,78 @@ function openProduct(id, preferColor) {
     photoIx = (photoIx + (dx < 0 ? 1 : -1) + n) % n;
     paintPhotos();
   }, { passive: true });
+}
+
+// ---------- ჩემი შეკვეთები (ძიება ტელეფონის ნომრით) ----------
+const STATUS_STEP = { "ახალი": 1, "დადასტურებული": 2, "გაგზავნილი": 3, "დასრულებული": 4 };
+
+function openMyOrders() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("ps_buyer") || "{}"); } catch {}
+
+  const box = modal(`<div class="modal-pad">
+    <h3>📦 ჩემი შეკვეთა</h3>
+    <div class="note" style="margin-bottom:12px">
+      ჩაწერე ის ტელეფონის ნომერი, რომლითაც შეკვეთა გააფორმე — ვნახავთ, რა ეტაპზეა.
+    </div>
+    <div class="field"><label>ტელეფონი</label>
+      <input type="tel" id="qPhone" inputmode="tel" placeholder="5xx xx xx xx"
+        value="${esc(saved.phone || "")}"></div>
+    <button class="btn wide" id="qGo">ძებნა</button>
+    <div id="qOut" style="margin-top:16px"></div>
+  </div>`, true);
+
+  const run = async () => {
+    const phone = box.querySelector("#qPhone").value.trim();
+    const out = box.querySelector("#qOut");
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 9) {
+      out.innerHTML = `<div class="msg err">ჩაწერე სრული ნომერი (9 ციფრი მაინც)</div>`; return;
+    }
+    out.innerHTML = `<div class="note">ვეძებ…</div>`;
+    const { data, error } = await sb.rpc("orders_by_phone", { p_phone: phone });
+    if (error) {
+      out.innerHTML = `<div class="msg err">ვერ მოხერხდა: ${esc(error.message)}</div>`; return;
+    }
+    if (!data || !data.length) {
+      out.innerHTML = `<div class="empty"><div class="big">🔍</div>
+        ამ ნომრით შეკვეთა ვერ ვიპოვე.<br>
+        <span class="note">შეამოწმე ნომერი, ან დაგვიკავშირდი.</span></div>`;
+      return;
+    }
+    try { localStorage.setItem("ps_buyer", JSON.stringify({ ...saved, phone })); } catch {}
+    out.innerHTML = data.map(o => orderCard(o)).join("");
+  };
+
+  box.querySelector("#qGo").onclick = run;
+  box.querySelector("#qPhone").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+  if (saved.phone) run();
+}
+
+function orderCard(o) {
+  const cancelled = o.status === "გაუქმებული";
+  const step = STATUS_STEP[o.status] || 0;
+  const steps = ["ახალი", "დადასტურებული", "გაგზავნილი", "დასრულებული"];
+  const items = (o.items || []).map(i =>
+    `<div class="ord-item">
+       <span class="code">${i.code ? `<span class="k">კოდი</span> ${esc(i.code)}` : esc(i.name || "")}</span>
+       <span class="note">${i.color ? esc(i.color) : ""}${i.size ? " · ზომა " + esc(i.size) : ""} × ${i.qty}</span>
+     </div>`).join("");
+
+  return `<div class="ord">
+    <div class="ord-head">
+      <b>შეკვეთა #${o.id}</b>
+      <span class="note">${fmtDate(o.created_at)}</span>
+    </div>
+    ${items}
+    <div class="ord-total"><span>ჯამი</span><b>${money(o.total)}</b></div>
+    ${cancelled
+      ? `<div class="msg err" style="margin:10px 0 0">გაუქმებულია</div>`
+      : `<div class="ord-steps">${steps.map((s, i) =>
+          `<div class="st ${i + 1 <= step ? "done" : ""}">
+             <i>${i + 1 <= step ? "✓" : ""}</i><span>${s}</span>
+           </div>`).join("")}</div>`}
+  </div>`;
 }
 
 // ---------- ზომების ცხრილი და გაზომვის ინსტრუქცია ----------
@@ -659,6 +761,7 @@ async function showAdminLinkIfOwner() {
 
 // ---------- გაშვება ----------
 document.getElementById("cartBtn").onclick = openCart;
+document.getElementById("myOrdersBtn").onclick = openMyOrders;
 document.getElementById("footerInfo").innerHTML =
   `<b>${esc(SHOP.name)}</b> · ${esc(SHOP.tagline)}`
   + (SHOP.phone ? ` · 📞 ${esc(SHOP.phone)}` : "")

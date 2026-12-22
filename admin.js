@@ -71,9 +71,22 @@ async function listProducts() {
       <button class="btn" onclick="document.querySelector('[data-tab=new]').click()">➕ პირველი პროდუქტის დამატება</button></div>`;
     return;
   }
-  body.innerHTML = `<table class="list-table">
+  body.innerHTML = `
+  <div class="disc-bar">
+    <label class="disc-all"><input type="checkbox" id="dSelAll"> ყველას მონიშვნა</label>
+    <span class="note" id="dCount">0 მონიშნული</span>
+    <span class="spacer"></span>
+    <select id="dType" class="sort">
+      <option value="percent">პროცენტით (%)</option>
+      <option value="amount">თანხით (${SHOP.currency})</option>
+    </select>
+    <input type="number" id="dVal" class="search" min="0" step="0.01" placeholder="მაგ: 10" style="max-width:120px">
+    <button class="btn sm" id="dApply">ფასდაკლების დადება</button>
+    <button class="btn ghost sm" id="dClear">მოხსნა</button>
+  </div>
+  <table class="list-table">
     <thead><tr>
-      <th title="კატალოგში რიგითობა">რიგი</th><th></th><th>პროდუქტი</th><th>ფერი</th>
+      <th></th><th title="კატალოგში რიგითობა">რიგი</th><th></th><th>პროდუქტი</th><th>ფერი</th>
       <th>ზომები და მარაგი</th><th>ფოტო</th><th>სულ</th><th></th>
     </tr></thead>
     <tbody>${data.map((p, pIx) => {
@@ -86,9 +99,15 @@ async function listProducts() {
           : `<span class="noimg">👟</span>`}</td>
         <td rowspan="${n}" class="tcell-name">
           <b>${esc(p.name)}</b>
-          <div class="note">${esc(p.style || "")} · ${money(p.price)}
-            ${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}</div>
+          <div class="note">${esc(p.style || "")} ·
+            ${hasDiscount(p)
+              ? `<s>${money(p.price)}</s> <b style="color:var(--violet)">${money(finalPrice(p))}</b>
+                 <span class="code-tag">${esc(discountBadge(p))}</span>`
+              : money(p.price)}
+          </div>
         </td>`;
+      const pick = `<td rowspan="${n}" class="tcell-pick">
+          <input type="checkbox" class="dsel" value="${esc(p.id)}"></td>`;
       const tail = `
         <td rowspan="${n}">${hasStockData(p)
             ? (totalStock(p) > 0
@@ -130,7 +149,7 @@ async function listProducts() {
               : `<span class="note" title="ამ ფერს ფოტო არ აქვს">0</span>`);
         return `<tr class="${ix === 0 ? "prow" : ""}" data-pid="${esc(p.id)}"
                  ${ix === 0 ? 'draggable="true"' : ""}>
-          ${ix === 0 ? move + head : ""}
+          ${ix === 0 ? pick + move + head : ""}
           <td class="tcell-color">${c
             ? `<span class="cdot" style="background:${colorHex(c)}"></span>${esc(c)}
                ${codeOf(p, c) ? `<div class="code-tag">${esc(codeOf(p, c))}</div>` : ""}`
@@ -168,6 +187,47 @@ async function listProducts() {
   body.querySelectorAll("[data-up]").forEach(b => b.onclick = () => moveTo(b.dataset.up, "up"));
   body.querySelectorAll("[data-down]").forEach(b => b.onclick = () => moveTo(b.dataset.down, "down"));
   body.querySelectorAll("[data-top]").forEach(b => b.onclick = () => moveTo(b.dataset.top, "top"));
+
+  // --- ფასდაკლება მონიშნულებზე ---
+  const sels = () => [...body.querySelectorAll(".dsel")];
+  const chosen = () => sels().filter(c => c.checked).map(c => c.value);
+  const paintCount = () => {
+    const n = chosen().length;
+    body.querySelector("#dCount").textContent = n ? `${n} მონიშნული` : "0 მონიშნული";
+    body.querySelector("#dSelAll").checked = n > 0 && n === sels().length;
+  };
+  sels().forEach(c => c.onchange = paintCount);
+  body.querySelector("#dSelAll").onchange = e => {
+    sels().forEach(c => { c.checked = e.target.checked; });
+    paintCount();
+  };
+  paintCount();
+
+  const applyDiscount = async (type, value) => {
+    const ids = chosen();
+    if (!ids.length) { alert("ჯერ მონიშნე პროდუქტები, ან დააჭირე „ყველას მონიშვნას“."); return; }
+    const names = ids.map(id => data.find(p => String(p.id) === String(id))?.name).filter(Boolean);
+    const what = value > 0
+      ? `ფასდაკლება ${type === "percent" ? value + "%" : value + " " + SHOP.currency}`
+      : "ფასდაკლების მოხსნა";
+    if (!confirm(`${what} — ${ids.length} პროდუქტზე:\n\n${names.slice(0, 8).join("\n")}${names.length > 8 ? "\n…" : ""}\n\nგავაგრძელო?`)) return;
+
+    body.querySelectorAll("#dApply, #dClear").forEach(b => b.disabled = true);
+    const res = await Promise.all(ids.map(id =>
+      sb.from("products")
+        .update({ discount_type: value > 0 ? type : null, discount_value: value > 0 ? value : 0 })
+        .eq("id", id)));
+    const bad = res.find(r => r.error);
+    if (bad) alert("ნაწილი ვერ შეინახა: " + bad.error.message);
+    listProducts();
+  };
+
+  body.querySelector("#dApply").onclick = () => {
+    const v = Number(body.querySelector("#dVal").value) || 0;
+    if (v <= 0) { alert("ჩაწერე ფასდაკლების ოდენობა (მაგ: 10)."); return; }
+    applyDiscount(body.querySelector("#dType").value, v);
+  };
+  body.querySelector("#dClear").onclick = () => applyDiscount("percent", 0);
 
   // --- გადათრევით გადალაგება ---
   let dragId = null;
@@ -269,8 +329,22 @@ function productForm(p) {
     <div class="two-col">
       <div class="field"><label>ფასი (${SHOP.currency}) *</label>
         <input type="number" id="fPrice" min="0" step="0.01" value="${p?.price ?? ""}"></div>
-      <div class="field"><label>ძველი ფასი (ფასდაკლებისთვის)</label>
+      <div class="field"><label>ძველი ფასი (არასავალდებულო)</label>
         <input type="number" id="fOld" min="0" step="0.01" value="${p?.old_price ?? ""}"></div>
+    </div>
+
+    <div class="field">
+      <label>ფასდაკლება ამ პროდუქტზე</label>
+      <div class="two-col">
+        <select id="fDiscType">
+          <option value="">ფასდაკლების გარეშე</option>
+          <option value="percent" ${p?.discount_type === "percent" ? "selected" : ""}>პროცენტით (%)</option>
+          <option value="amount"  ${p?.discount_type === "amount"  ? "selected" : ""}>თანხით (${SHOP.currency})</option>
+        </select>
+        <input type="number" id="fDiscVal" min="0" step="0.01" placeholder="მაგ: 10"
+          value="${Number(p?.discount_value) > 0 ? p.discount_value : ""}">
+      </div>
+      <div class="note" id="discPreview" style="margin-top:6px"></div>
     </div>
 
     <div class="field"><label>სტილი *</label>
@@ -316,6 +390,24 @@ function productForm(p) {
       <button class="btn ghost" onclick="document.querySelector('[data-tab=products]').click()">გაუქმება</button>
     </div>
   </div>`;
+
+  // --- ფასდაკლების გადახედვა ---
+  function paintDiscount() {
+    const el = body.querySelector("#discPreview");
+    const base = Number(body.querySelector("#fPrice").value) || 0;
+    const t = body.querySelector("#fDiscType").value;
+    const v = Number(body.querySelector("#fDiscVal").value) || 0;
+    if (!t || v <= 0 || base <= 0) { el.textContent = ""; return; }
+    const fake = { price: base, discount_type: t, discount_value: v };
+    el.innerHTML = `მყიდველი დაინახავს: <s>${money(base)}</s>
+      <b style="color:var(--violet)">${money(finalPrice(fake))}</b>`;
+  }
+  ["#fPrice", "#fDiscType", "#fDiscVal"].forEach(sel => {
+    const el = body.querySelector(sel);
+    el.addEventListener("input", paintDiscount);
+    el.addEventListener("change", paintDiscount);
+  });
+  paintDiscount();
 
   // --- ფერები ---
   body.querySelectorAll("[data-color]").forEach(b => b.onclick = () => {
@@ -603,6 +695,8 @@ function productForm(p) {
       variants,
       photos: flatPhotos,
       photos_by_color: byColor,
+      discount_type: body.querySelector("#fDiscType").value || null,
+      discount_value: Number(body.querySelector("#fDiscVal").value) || 0,
       codes: Object.fromEntries(colors
         .map(c => [c, String(codes[c] || "").trim()])
         .filter(([, v]) => v)),

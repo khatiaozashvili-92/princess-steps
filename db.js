@@ -174,6 +174,38 @@ function searchText(p) {
   return (Object.values(codesOf(p)).join(" ") + " " + (p?.style || "")).toLowerCase();
 }
 
+// ===== ფასდაკლება =====
+// ძირითადი ფასი უცვლელია; ფასდაკლება ცალკე ინახება და ნებისმიერ დროს იხსნება.
+function discountOf(p) {
+  const t = p?.discount_type;
+  const v = Number(p?.discount_value) || 0;
+  return (t === "percent" || t === "amount") && v > 0 ? { type: t, value: v } : null;
+}
+// საბოლოო ფასი, რასაც მყიდველი იხდის
+function finalPrice(p) {
+  const base = Number(p?.price) || 0;
+  const d = discountOf(p);
+  if (!d) return base;
+  const out = d.type === "percent" ? base * (1 - d.value / 100) : base - d.value;
+  return Math.max(0, Math.round(out * 100) / 100);
+}
+function hasDiscount(p) {
+  return finalPrice(p) < (Number(p?.price) || 0);
+}
+// გადახაზული ფასი (ან null, თუ ფასდაკლება არ არის)
+function strikePrice(p) {
+  if (hasDiscount(p)) return Number(p.price);
+  const o = Number(p?.old_price) || 0;
+  return o > 0 ? o : null;
+}
+// რამდენი პროცენტით არის იაფი — ნიშნულისთვის („-10%")
+function discountBadge(p) {
+  const d = discountOf(p);
+  if (!d) return "";
+  if (d.type === "percent") return `−${num1(d.value)}%`;
+  return `−${num1(d.value)} ${SHOP.currency}`;
+}
+
 function fmtDate(iso) {
   if (!iso) return "";
   const d = new Date(iso);
