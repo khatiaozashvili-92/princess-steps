@@ -4,19 +4,19 @@
   --pink:        #E4607F;
   --violet:      #7B3FE4;
   --violet-dark: #6429CC;
-  --pink-soft:   #FBE4EA;
+  --pink-soft:   #F9DCE6;
   --pink-line:   #F3C6D2;
   --gold:        #C9A14A;
   --ink:         #3A2B31;
   --ink-soft:    #7C6B72;
-  --bg:          #FFFAFB;
+  --bg:          #FCEBF2;
   --card:        #FFFFFF;
-  --line:        #EFE2E6;
+  --line:        #EFDCE4;
   --ok:          #2E7D52;
   --warn:        #B4541F;
   --radius:      16px;
-  --shadow:      0 2px 10px rgba(58,43,49,.07);
-  --shadow-lg:   0 8px 28px rgba(58,43,49,.13);
+  --shadow:      0 2px 12px rgba(123,63,228,.07);
+  --shadow-lg:   0 10px 30px rgba(123,63,228,.15);
 }
 
 * { box-sizing: border-box; }
@@ -42,7 +42,7 @@ a { color: var(--pink); }
 /* ---------- ზედა ზოლი ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(255,250,251,.96);
+  background: rgba(252,235,242,.94);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
 }
@@ -75,7 +75,7 @@ a { color: var(--pink); }
 
 /* ---------- ჰერო ---------- */
 .hero {
-  background: linear-gradient(135deg, var(--pink-soft), #FFF6F8 60%, #F6F1FB);
+  background: linear-gradient(135deg, #F7D3E2, #FBE6EF 55%, #EADCFA);
   border-bottom: 1px solid var(--line);
   padding: 30px 0 26px;
 }
@@ -165,7 +165,7 @@ input.search { flex: 1; min-width: 150px; }
 .grid[data-cols="1"] .card-img { width: 42%; flex: none; }
 .grid[data-cols="1"] .card-body { justify-content: center; }
 .card {
-  background: var(--card); border: 1px solid var(--line);
+  background: var(--card); border: 1px solid #F3E3EA;
   border-radius: var(--radius); overflow: hidden;
   box-shadow: var(--shadow);
   display: flex; flex-direction: column;
