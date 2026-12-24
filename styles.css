@@ -757,3 +757,11 @@ tr.drop-below td { box-shadow: inset 0 -3px 0 var(--violet); }
 .ship-tbl tr:last-child td { border-bottom: 0; }
 .ship-tbl .ship-p { text-align: right; font-weight: 700; color: var(--violet-dark); white-space: nowrap; padding-right: 0; }
 @media (max-width: 420px) { .ship-tbl { font-size: 13px; } .ship-tbl td { padding: 8px 6px 8px 0; } }
+.ship-note {
+  background: #FFFBF2; border: 1px solid #F0E3C8; border-radius: 12px;
+  padding: 10px 12px; margin: 10px 0 2px; font-size: 13px;
+}
+.sn-head { font-weight: 700; color: #8A6D1F; margin-bottom: 6px; font-size: 13px; }
+.sn-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--ink); }
+.sn-row b { white-space: nowrap; color: var(--violet-dark); }
+.sn-foot { margin-top: 6px; font-size: 11.5px; color: var(--ink-soft); }

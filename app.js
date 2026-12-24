@@ -689,6 +689,7 @@ function openCart() {
 
     box.querySelector("#cartFoot").innerHTML = `
       <div class="total-row"><span>ჯამი</span><span>${money(cartTotal())}</span></div>
+      ${shippingNote()}
       <div class="buy-bar"><button class="btn wide" id="toOrder">შეკვეთის გაფორმება →</button></div>`;
 
     list.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
@@ -730,6 +731,7 @@ function openCheckout() {
       <input type="text" id="oAddr" autocomplete="street-address" value="${esc(me.address || "")}"></div>
     <div class="field"><label>კომენტარი</label><textarea id="oNote" placeholder="მაგ: დამირეკეთ 18:00-ის შემდეგ"></textarea></div>
     <div class="total-row"><span>გადასახდელი</span><span>${money(cartTotal())}</span></div>
+    ${shippingNote()}
     <div id="oMsg"></div>
     <div class="buy-bar"><button class="btn wide" id="oSend">შეკვეთის გაგზავნა</button></div>
   </div>`, true);
@@ -850,6 +852,17 @@ function openContact() {
     ${contactRows()}
     <p class="c-foot">📍 ${esc(SHOP.city)} · ${esc(SHOP.delivery)}${SHOP.deliveryNote ? `<br>🚚 ${esc(SHOP.deliveryNote)}` : ""}</p>
   </div>`, true);
+}
+
+function shippingNote() {
+  if (typeof SHIPPING === "undefined" || !SHIPPING.length) return "";
+  const rows = SHIPPING.map(r =>
+    `<div class="sn-row"><span>${esc(r.area)} · ${esc(r.time)}</span>
+     <b>${esc(r.price)} ${esc(SHOP.currency)}</b></div>`).join("");
+  return `<div class="ship-note">
+    <div class="sn-head">🚚 მიტანა — ფასს ემატება</div>${rows}
+    <div class="sn-foot">იმავე დღეს მიტანა მხოლოდ თბილისშია</div>
+  </div>`;
 }
 
 function shippingTable() {
