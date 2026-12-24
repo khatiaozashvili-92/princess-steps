@@ -852,6 +852,16 @@ function openContact() {
   </div>`, true);
 }
 
+function shippingTable() {
+  if (typeof SHIPPING === "undefined" || !SHIPPING.length) return "";
+  const rows = SHIPPING.map(r => `<tr>
+    <td>${esc(r.area)}</td><td>${esc(r.time)}</td>
+    <td class="ship-p">${esc(r.price)} ${esc(SHOP.currency)}</td></tr>`).join("");
+  return `<table class="ship-tbl">
+    <thead><tr><th>სად</th><th>ვადა</th><th>ფასი</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
 function openPolicy() {
   const ex = POLICY.exchangeDays, rt = POLICY.returnDays;
   modal(`<div class="modal-pad policy">
@@ -870,10 +880,11 @@ function openPolicy() {
     </div>
 
     <div class="pol-card pol-ship">
-      <b>🚚 ტრანსპორტირება</b>
-      <p>მიტანისა და უკან გამოგზავნის ხარჯს მომხმარებელი ფარავს —
+      <b>🚚 მიტანა</b>
+      ${shippingTable()}
+      <p class="pol-note">იმავე დღეს მიტანა მხოლოდ თბილისშია.
+      მიტანისა და უკან გამოგზავნის ხარჯს მომხმარებელი ფარავს —
       როგორც შეძენისას, ისე გადაცვლისას.</p>
-      <p class="pol-note">მიტანის საფასური დამოკიდებულია ლოკაციაზე.</p>
     </div>
 
     <h4>რა პირობით</h4>
