@@ -830,9 +830,70 @@ async function showAdminLinkIfOwner() {
   } catch {}
 }
 
+// ---------- კონტაქტი და პირობები ----------
+function contactRows() {
+  const r = [];
+  if (SHOP.phone) r.push(`<a class="c-row" href="tel:${SHOP.phone.replace(/\s/g, "")}">
+    <span class="c-ico">📞</span><span><b>${esc(SHOP.phone)}</b><i>დარეკვა</i></span></a>`);
+  if (SHOP.facebook) r.push(`<a class="c-row" href="https://m.me/${encodeURIComponent(SHOP.facebook)}" target="_blank" rel="noopener">
+    <span class="c-ico">💬</span><span><b>Messenger</b><i>ფეისბუქით მოწერა</i></span></a>`);
+  if (SHOP.instagram) r.push(`<a class="c-row" href="https://instagram.com/${encodeURIComponent(SHOP.instagram)}" target="_blank" rel="noopener">
+    <span class="c-ico">📷</span><span><b>${esc(SHOP.instagram)}</b><i>Instagram</i></span></a>`);
+  if (SHOP.email) r.push(`<a class="c-row" href="mailto:${esc(SHOP.email)}">
+    <span class="c-ico">✉️</span><span><b>${esc(SHOP.email)}</b><i>ელფოსტა</i></span></a>`);
+  return `<div class="c-list">${r.join("")}</div>`;
+}
+
+function openContact() {
+  modal(`<div class="modal-pad">
+    <h3>📞 კონტაქტი</h3>
+    ${contactRows()}
+    <p class="c-foot">📍 ${esc(SHOP.city)} · ${esc(SHOP.delivery)}</p>
+  </div>`, true);
+}
+
+function openPolicy() {
+  const ex = POLICY.exchangeDays, rt = POLICY.returnDays;
+  modal(`<div class="modal-pad policy">
+    <h3>🔄 დაბრუნება და გადაცვლა</h3>
+
+    <div class="pol-card pol-good">
+      <b>გადაცვლა — უფასოდ, ${ex} დღეში</b>
+      <p>ზომა არ მოერგო? შეგვატყობინე ${ex} დღის განმავლობაში და გაგიცვლით სხვა
+      ზომაზე ან სხვა მოდელზე. <b>ტრანსპორტირებას ჩვენ ვფარავთ.</b></p>
+    </div>
+
+    <div class="pol-card">
+      <b>დაბრუნება — ${rt} დღეში</b>
+      <p>ონლაინ შეძენილი ფეხსაცმელი შეგიძლია დააბრუნო <b>${rt} კალენდარული დღის</b>
+      განმავლობაში, მიზეზის ახსნის გარეშე. თანხას სრულად დაგიბრუნებთ ნივთის
+      მიღებიდან ${rt} დღეში.</p>
+      <p class="pol-note">უკან გამოგზავნის ხარჯს ამ შემთხვევაში მომხმარებელი ფარავს.</p>
+    </div>
+
+    <h4>რა პირობით</h4>
+    <ul class="pol-ul">
+      <li>ფეხსაცმელი უნდა იყოს <b>ახალი და უტარებელი</b> — მორგება, რა თქმა უნდა, შეიძლება</li>
+      <li>შენარჩუნებული უნდა იყოს <b>ორიგინალი ყუთი</b> და იარლიყები</li>
+      <li>თან უნდა ახლდეს <b>შეკვეთის ნომერი</b></li>
+    </ul>
+
+    <h4>თუ ნაკლი აღმოჩნდა</h4>
+    <p>თუ ფეხსაცმელი დაზიანებული, არასწორი ზომის ან სხვა მოდელი მოგივიდა —
+    <b>ტრანსპორტირებას სრულად ჩვენ ვფარავთ</b> და მაშინვე გაგიცვლით ან
+    თანხას დაგიბრუნებთ.</p>
+
+    <h4>როგორ დავიწყოთ</h4>
+    <p>დაგვირეკე ან მოგვწერე და გვითხარი შეკვეთის ნომერი — დანარჩენს ჩვენ მოვაგვარებთ.</p>
+    ${contactRows()}
+  </div>`);
+}
+
 // ---------- გაშვება ----------
 document.getElementById("cartBtn").onclick = openCart;
 document.getElementById("myOrdersBtn").onclick = openMyOrders;
+document.getElementById("linkContact").onclick = e => { e.preventDefault(); openContact(); };
+document.getElementById("linkPolicy").onclick  = e => { e.preventDefault(); openPolicy(); };
 document.getElementById("footerInfo").innerHTML =
   `<b>${esc(SHOP.name)}</b> · ${esc(SHOP.tagline)}`
   + (SHOP.phone ? ` · 📞 ${esc(SHOP.phone)}` : "")

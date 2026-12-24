@@ -704,3 +704,45 @@ tr.drop-below td { box-shadow: inset 0 -3px 0 var(--violet); }
 @media (max-width: 860px) {
   .logo-img { width: 34px; height: 34px; }
 }
+
+/* ===== ფუტერის ბმულები ===== */
+.footer-row { flex-wrap: wrap; }
+.footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+.footer-links a {
+  color: var(--violet-dark); font-weight: 600; text-decoration: none;
+  border-bottom: 1px solid transparent; padding-bottom: 1px;
+}
+.footer-links a:hover { border-bottom-color: var(--violet); }
+
+/* ===== საკონტაქტო სია ===== */
+.c-list { display: grid; gap: 10px; margin: 16px 0 4px; }
+.c-row {
+  display: flex; align-items: center; gap: 12px; text-decoration: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; color: var(--ink); transition: .15s;
+}
+.c-row:hover { border-color: var(--violet); box-shadow: var(--shadow); }
+.c-ico { font-size: 20px; line-height: 1; }
+.c-row b { display: block; font-size: 15px; color: var(--violet-dark); }
+.c-row i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-soft); }
+.c-foot { margin: 14px 0 0; font-size: 13.5px; color: var(--ink-soft); text-align: center; }
+
+/* ===== დაბრუნების პირობები ===== */
+.policy h4 { margin: 20px 0 8px; font-size: 15px; color: var(--violet-dark); }
+.policy p  { margin: 0 0 8px; line-height: 1.6; }
+.pol-card {
+  background: #fff; border: 1px solid var(--line);
+  border-left: 4px solid var(--violet); border-radius: 12px;
+  padding: 14px 16px; margin-bottom: 12px;
+}
+.pol-card.pol-good { border-left-color: var(--ok); background: #F4FBF7; }
+.pol-card b { display: block; margin-bottom: 6px; font-size: 15.5px; color: var(--violet-dark); }
+.pol-card.pol-good b { color: var(--ok); }
+.pol-note { font-size: 13px; color: var(--ink-soft); margin: 0 !important; }
+.pol-ul { margin: 0; padding-left: 20px; line-height: 1.7; }
+.pol-ul li { margin-bottom: 4px; }
+
+@media (max-width: 560px) {
+  .footer-row { gap: 8px; }
+  .footer-links { width: 100%; order: 3; font-size: 13px; }
+}

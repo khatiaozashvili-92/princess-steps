@@ -11,9 +11,21 @@ const SUPABASE_KEY = "sb_publishable_gPuwxBPymjCj4Apk5N9ZNg_rcqFH9Rs";
 const SHOP = {
   name: "Princess Steps Georgia",
   tagline: "საბავშვო ფეხსაცმელი",
-  phone: "",            // მაგ: "+995 555 00 00 00"
-  instagram: "",        // მაგ: "princess.steps.ge"
+  phone: "+995 558 07 07 00",
+  instagram: "princess.steps.georgia",
+  facebook: "1016108401582815",   // გვერდის ნომერი (მესენჯერი)
+  email: "",                      // სურვილისამებრ: "info@princessteps.com"
+  city: "თბილისი",
+  delivery: "მიწოდება მთელ საქართველოში",
   currency: "₾",
+};
+
+// ===== დაბრუნებისა და გადაცვლის პირობები =====
+// ⚠ returnDays-ს 14-ზე ნაკლები ნუ დაწერ — კანონით ეს მინიმუმია
+// („მომხმარებლის უფლებების დაცვის შესახებ" კანონი, ონლაინ შეძენა).
+const POLICY = {
+  exchangeDays: 7,    // უფასო გადაცვლა — ჩვენი საკუთარი შეთავაზება
+  returnDays: 14,     // დაბრუნება — კანონით დადგენილი ვადა
 };
 
 // ===== სიები (შეგიძლია შეცვალო/დაამატო) =====
