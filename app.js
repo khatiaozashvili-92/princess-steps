@@ -451,7 +451,7 @@ function openProduct(id, preferColor) {
     const cn = box.querySelector("#colorName");
     if (cn) cn.textContent = color ? "არჩეული: " + color : "";
     const title = box.querySelector("#pTitle");
-    if (title) title.innerHTML = labelHtml(p, color);
+    if (title) title.innerHTML = labelHtml(p, color, size);
     const code = box.querySelector("#codeName");
     if (code) code.textContent = "";
     // ტერფის სიგრძე არჩეულ ზომაზე
@@ -522,7 +522,8 @@ function openProduct(id, preferColor) {
     const found = CART.find(i => i.key === key);
     if (found) found.qty = found.qty + qty;
     else CART.push({ key, id: p.id, name: p.name, label: publicName(p, c), price: finalPrice(p),
-                     photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty, code: codeOf(p, c) });
+                     photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty, code: codeOf(p, c),
+                     sku: skuOf(p, c, size) });
     saveCart();
     return true;
   }
@@ -687,7 +688,7 @@ function openCart() {
       <div class="cart-row">
         ${i.photo ? `<img src="${esc(photoUrl(i.photo))}" alt="">` : `<div class="ph">👟</div>`}
         <div class="g">
-          <div style="font-weight:600" class="code">${i.code ? `<span class="k">კოდი</span> ${esc(i.code)}` : esc(i.label || i.name)}</div>
+          <div style="font-weight:600" class="code">${(i.sku || i.code) ? `<span class="k">კოდი</span> ${esc(i.sku || i.code)}` : esc(i.label || i.name)}</div>
           <div class="card-meta">${i.size ? "ზომა " + esc(i.size) : ""}${i.color ? " · " + esc(i.color) : ""}</div>
           <div class="price" style="font-size:15px">${money(i.price)}</div>
         </div>
@@ -764,7 +765,8 @@ function openCheckout() {
     const { error } = await sb.from("orders").insert({
       customer_name: name, phone, address: addr, note,
       items: CART.map(i => ({ id: i.id, name: i.name, size: i.size, color: i.color,
-                              qty: i.qty, price: Number(i.price), code: i.code || "" })),
+                              qty: i.qty, price: Number(i.price), code: i.code || "",
+                            sku: i.sku || "" })),
       total: cartTotal(),
     });
 

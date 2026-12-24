@@ -742,7 +742,7 @@ async function listOrders() {
       <td style="white-space:normal;max-width:200px">${esc(o.address || "")}${o.note ? `<br><span class="note">💬 ${esc(o.note)}</span>` : ""}</td>
       <td style="white-space:normal;max-width:280px">${(o.items || []).map(i =>
           `${esc(i.name)} <span class="note">(${i.size ? "ზომა " + esc(i.size) : ""}${i.color ? ", " + esc(i.color) : ""}) × ${i.qty}</span>`
-          + (i.code ? `<div class="code-tag">${esc(i.code)}</div>` : "")
+          + ((i.sku || i.code) ? `<div class="code-tag">${esc(i.sku || i.code)}</div>` : "")
         ).join("<br>")}</td>
       <td><b>${money(o.total)}</b></td>
       <td><select data-st="${o.id}" class="sort" style="padding:5px 8px">
@@ -763,7 +763,7 @@ async function listOrders() {
 
     if (sign !== 0) {
       const lines = (o.items || []).map(i =>
-        `• ${i.code || i.name}${i.color ? " · " + i.color : ""}${i.size ? " · ზომა " + i.size : ""} — ${i.qty} ცალი`
+        `• ${i.sku || i.code || i.name}${i.color ? " · " + i.color : ""}${i.size ? " · ზომა " + i.size : ""} — ${i.qty} ცალი`
       ).join("\n");
       const q = sign === -1
         ? `მარაგიდან ჩამოიჭრება:\n\n${lines}\n\nგავაგრძელო?`

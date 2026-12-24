@@ -181,9 +181,26 @@ function publicName(p, color) {
 function hasCode(p) {
   return Object.values(codesOf(p)).some(v => String(v || "").trim());
 }
+// ფერის ნომერი: ვარდისფერი → 1
+function colorCode(color) {
+  if (typeof COLOR_CODES === "undefined" || !color) return "";
+  const n = COLOR_CODES[color];
+  return (n === 0 || n) ? String(n) : "";
+}
+// სრული კოდი: მოდელი/ფერი/ზომა  →  „104/1/30"
+// რომელიმე ნაწილი თუ არ არის, უბრალოდ გამოტოვდება (104/1 ან 104)
+function skuOf(p, color, size) {
+  const base = codeOf(p, color) || publicName(p, color);
+  if (!base) return "";
+  const out = [base];
+  const cc = colorCode(color);
+  if (cc) out.push(cc);
+  if (size || size === 0) out.push(String(size));
+  return out.join("/");
+}
 // სათაური ბარათზე: „კოდი 104" — რომ ფასად არ აგერიოს
-function labelHtml(p, color) {
-  const txt = esc(publicName(p, color));
+function labelHtml(p, color, size) {
+  const txt = esc(skuOf(p, color, size) || publicName(p, color));
   return hasCode(p) ? `<span class="k">კოდი</span> ${txt}` : txt;
 }
 
