@@ -84,6 +84,16 @@ async function listProducts() {
     <button class="btn sm" id="dApply">ფასდაკლების დადება</button>
     <button class="btn ghost sm" id="dClear">მოხსნა</button>
   </div>
+  <div class="find-bar">
+    <input type="search" id="fQ" class="search" placeholder="🔎 კოდი, დასახელება ან სტილი — მაგ: 104">
+    <select id="fColor" class="sort">
+      <option value="">ყველა ფერი</option>
+      ${[...new Set(data.flatMap(p => p.colors || []))].sort()
+        .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+    </select>
+    <button class="btn ghost sm" id="fClear">გასუფთავება</button>
+    <span class="note" id="fCount"></span>
+  </div>
   <table class="list-table">
     <thead><tr>
       <th></th><th title="კატალოგში რიგითობა">რიგი</th><th></th><th>პროდუქტი</th><th>ფერი</th>
@@ -160,6 +170,31 @@ async function listProducts() {
         </tr>`;
       }).join("");
     }).join("")}</tbody></table>`;
+
+  // --- ძებნა კოდით / ფერით ---
+  const fq = body.querySelector("#fQ"), fc = body.querySelector("#fColor"),
+        fcount = body.querySelector("#fCount");
+  const hay = p => [p.name, p.style, ...Object.values(codesOf(p)), ...(p.colors || [])]
+                     .join(" ").toLowerCase();
+  function applyFind() {
+    const q = (fq.value || "").trim().toLowerCase();
+    const col = fc.value;
+    let shown = 0;
+    data.forEach(p => {
+      const ok = (!q || hay(p).includes(q)) &&
+                 (!col || (p.colors || []).includes(col));
+      if (ok) shown++;
+      body.querySelectorAll(`tr[data-pid="${CSS.escape(String(p.id))}"]`)
+          .forEach(tr => tr.hidden = !ok);
+    });
+    fcount.textContent = (q || col)
+      ? `ნაჩვენებია ${shown} / ${data.length}`
+      : `სულ ${data.length} მოდელი`;
+  }
+  fq.oninput = applyFind;
+  fc.onchange = applyFind;
+  body.querySelector("#fClear").onclick = () => { fq.value = ""; fc.value = ""; applyFind(); fq.focus(); };
+  applyFind();
 
   body.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
     productForm(data.find(p => String(p.id) === b.dataset.edit));
