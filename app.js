@@ -343,6 +343,14 @@ function openProduct(id, preferColor) {
          || (colors.length === 1 ? colors[0] : null);
   }
   let photoIx = 0, size = null, color = start, qty = 1;
+
+  // 📊 პროდუქტი ნანახია
+  psTrack("ViewContent", {
+    content_type: "product",
+    content_ids: [psId(p.id, start)],
+    content_name: publicName(p, start),
+    value: finalPrice(p), currency: "GEL",
+  });
   // ფილტრში არჩეული ზომა (ან ტერფზე მორგებული) მაშინვე მოინიშნოს
   if (start) {
     if (wantSizes.length) {
@@ -525,6 +533,14 @@ function openProduct(id, preferColor) {
                      photo: photosOf(p, c)[0] || "", size: size || "", color: c, qty, code: codeOf(p, c),
                      sku: skuOf(p, c, size) });
     saveCart();
+
+    // 📊 კალათაში დაემატა
+    psTrack("AddToCart", {
+      content_type: "product",
+      content_ids: [psId(p.id, c)],
+      contents: [{ id: psId(p.id, c), quantity: qty, item_price: finalPrice(p) }],
+      value: finalPrice(p) * qty, currency: "GEL",
+    });
     return true;
   }
 
@@ -726,6 +742,15 @@ function openCart() {
 
 // ---------- შეკვეთის გაფორმება ----------
 function openCheckout() {
+  // 📊 შეკვეთის გაფორმება დაიწყო
+  psTrack("InitiateCheckout", {
+    content_type: "product",
+    content_ids: CART.map(i => psId(i.id, i.color)),
+    contents: psCartContents(),
+    num_items: CART.reduce((t, i) => t + (Number(i.qty) || 1), 0),
+    value: cartTotal(), currency: "GEL",
+  });
+
   // წინა შეკვეთის მონაცემები — რომ ხელახლა არ აკრიფოს
   let me = {};
   try { me = JSON.parse(localStorage.getItem("ps_buyer") || "{}"); } catch {}
@@ -762,6 +787,12 @@ function openCheckout() {
     const btn = box.querySelector("#oSend");
     btn.disabled = true; btn.textContent = "იგზავნება…";
 
+    // კალათა შევინახოთ, სანამ გასუფთავდება — Purchase-ს დასჭირდება
+    const bought = psCartContents();
+    const boughtIds = CART.map(i => psId(i.id, i.color));
+    const boughtQty = CART.reduce((t, i) => t + (Number(i.qty) || 1), 0);
+    const paid = cartTotal();
+
     const { error } = await sb.from("orders").insert({
       customer_name: name, phone, address: addr, note,
       items: CART.map(i => ({ id: i.id, name: i.name, size: i.size, color: i.color,
@@ -775,6 +806,15 @@ function openCheckout() {
       btn.disabled = false; btn.textContent = "შეკვეთის გაგზავნა";
       return;
     }
+
+    // 📊 შეკვეთა ნამდვილად ჩაიწერა ბაზაში — მხოლოდ ახლა ვთვლით გაყიდვად
+    psTrack("Purchase", {
+      content_type: "product",
+      content_ids: boughtIds,
+      contents: bought,
+      num_items: boughtQty,
+      value: paid, currency: "GEL",
+    });
 
     try { localStorage.setItem("ps_buyer", JSON.stringify({ name, phone, address: addr })); } catch {}
     CART = []; saveCart();

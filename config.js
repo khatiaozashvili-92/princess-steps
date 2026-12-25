@@ -8,6 +8,10 @@ const SUPABASE_URL = "https://ugcybhrepnfrklrntbah.supabase.co";
 const SUPABASE_KEY = "sb_publishable_gPuwxBPymjCj4Apk5N9ZNg_rcqFH9Rs";
 
 // ===== მაღაზიის პარამეტრები =====
+// ===== Meta Pixel (ფეისბუქის რეკლამის აღრიცხვა) =====
+// Events Manager → Princess Steps Pixel
+const PIXEL_ID = "1188113190272225";
+
 const SHOP = {
   name: "Princess Steps Georgia",
   tagline: "საბავშვო ფეხსაცმელი",
