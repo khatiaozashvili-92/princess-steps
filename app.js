@@ -884,6 +884,27 @@ async function showAdminLinkIfOwner() {
   } catch {}
 }
 
+// ---------- სოციალური ქსელების ხატულები ----------
+const IG_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="1.9"/>
+  <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.9"/>
+  <circle cx="17.4" cy="6.6" r="1.25" fill="currentColor"/></svg>`;
+const FB_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor"
+  d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.5-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>`;
+
+function paintSocial() {
+  const box = document.getElementById("socialLinks");
+  if (!box) return;
+  const out = [];
+  if (SHOP.instagram)
+    out.push(`<a class="soc ig" href="https://instagram.com/${encodeURIComponent(SHOP.instagram)}"
+       target="_blank" rel="noopener" title="Instagram" aria-label="Instagram">${IG_SVG}</a>`);
+  if (SHOP.facebook)
+    out.push(`<a class="soc fb" href="https://facebook.com/${encodeURIComponent(SHOP.facebook)}"
+       target="_blank" rel="noopener" title="Facebook" aria-label="Facebook">${FB_SVG}</a>`);
+  box.innerHTML = out.join("");
+}
+
 // ---------- კონტაქტი და პირობები ----------
 function contactRows() {
   const r = [];
@@ -977,7 +998,8 @@ document.getElementById("linkPolicy").onclick  = e => { e.preventDefault(); open
 document.getElementById("footerInfo").innerHTML =
   `<b>${esc(SHOP.name)}</b> · ${esc(SHOP.tagline)}`
   + (SHOP.phone ? ` · 📞 ${esc(SHOP.phone)}` : "")
-  + (SHOP.instagram ? ` · <a href="https://instagram.com/${encodeURIComponent(SHOP.instagram)}" target="_blank" rel="noopener">Instagram</a>` : "");
+  ;
+paintSocial();
 
 wireFilters();
 wireSheet();
